@@ -112,15 +112,15 @@ class _CalendarScreenState extends State<CalendarScreen> {
     return _events[key] ?? [];
   }
 
-  Future<void> _setWish(String type) async {
+  Future<void> _setWish(String type, {String? start, String? end}) async {
     final userId = AuthState.id;
     if (userId == null) return;
 
     final today = DateTime.now();
-    final start = DateTime(today.year, today.month, today.day);
-    final end = start.add(const Duration(days: 60));
+    final startDate = DateTime(today.year, today.month, today.day);
+    final endDate = startDate.add(const Duration(days: 60));
     final date = DateTime(_selectedDate.year, _selectedDate.month, _selectedDate.day);
-    if (date.isBefore(start) || date.isAfter(end)) {
+    if (date.isBefore(startDate) || date.isAfter(endDate)) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Можно отметить только ближайшие 60 дней')),
       );
@@ -138,6 +138,8 @@ class _CalendarScreenState extends State<CalendarScreen> {
         'wish_date': key,
         'wish_type': type,
         'period_id': 0,
+        'start_time': start,
+        'end_time': end,
       }),
     );
     if (!mounted) return;
@@ -146,6 +148,15 @@ class _CalendarScreenState extends State<CalendarScreen> {
         const SnackBar(content: Text('Не сохранилось')),
       );
     }
+  }
+
+  Future<void> _takeShift() async {
+    final times = await showDialog<Map<String, String>>(
+      context: context,
+      builder: (_) => const _TimeDialog(),
+    );
+    if (times == null) return;
+    await _setWish('want', start: times['start'], end: times['end']);
   }
 
   Color? _wishColor(String? type) {
@@ -172,12 +183,10 @@ class _CalendarScreenState extends State<CalendarScreen> {
         ? status == 'director_review'
         : AuthState.role == 'Менеджер' && status != 'director_review' && status != 'published';
 
-    // ↓↓↓ ИЗМЕНЕНО: ДОБАВЛЕНА ПРОВЕРКА НА ПРОШЕДШИЕ ДНИ ↓↓↓
     final today = DateTime.now();
     final selected = DateTime(_selectedDate.year, _selectedDate.month, _selectedDate.day);
     final isPast = selected.isBefore(DateTime(today.year, today.month, today.day));
     final mineToday = _getEventsForDay(_selectedDate).any((e) => e['mine'] == '1');
-    // ↑↑↑ КОНЕЦ ИЗМЕНЕНИЯ ↑↑↑
 
     return Scaffold(
       backgroundColor: const Color(0xFFFFF7F2),
@@ -275,19 +284,17 @@ class _CalendarScreenState extends State<CalendarScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          // ↓↓↓ ИЗМЕНЕНО: ОТОБРАЖЕНИЕ СТАТУСА С УЧЕТОМ isPast ↓↓↓
                           '${_key(_selectedDate)} · ${isPast ? 'Прошло' : mineToday ? 'Смена есть' : selectedWish == 'want' ? 'Смена взята' : 'Свободно'}',
                           style: const TextStyle(fontWeight: FontWeight.w700),
                         ),
                         const SizedBox(height: 12),
-                        // ↓↓↓ ИЗМЕНЕНО: КНОПКА БЛОКИРУЕТСЯ ДЛЯ ПРОШЕДШИХ ДНЕЙ ↓↓↓
                         SizedBox(
                           width: double.infinity,
                           height: 48,
                           child: ElevatedButton(
                             onPressed: (isPast || selectedWish == 'want' || mineToday)
                                 ? null
-                                : () => _setWish('want'),
+                                : _takeShift,
                             child: Text(
                               isPast
                                   ? 'Прошло'
@@ -299,7 +306,6 @@ class _CalendarScreenState extends State<CalendarScreen> {
                             ),
                           ),
                         ),
-                        // ↑↑↑ КОНЕЦ ИЗМЕНЕНИЯ ↑↑↑
                       ],
                     ),
                   ),
@@ -357,6 +363,50 @@ class _CalendarScreenState extends State<CalendarScreen> {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _TimeDialog extends StatefulWidget {
+  const _TimeDialog();
+
+  @override
+  State<_TimeDialog> createState() => _TimeDialogState();
+}
+
+class _TimeDialogState extends State<_TimeDialog> {
+  final _start = TextEditingController(text: '10:00');
+  final _end = TextEditingController(text: '18:00');
+
+  @override
+  void dispose() {
+    _start.dispose();
+    _end.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Время смены'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          TextField(controller: _start, decoration: const InputDecoration(labelText: 'Начало')),
+          const SizedBox(height: 12),
+          TextField(controller: _end, decoration: const InputDecoration(labelText: 'Конец')),
+        ],
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Отмена')),
+        TextButton(
+          onPressed: () => Navigator.pop(context, {
+            'start': _start.text.trim(),
+            'end': _end.text.trim(),
+          }),
+          child: const Text('Поставить'),
+        ),
+      ],
     );
   }
 }

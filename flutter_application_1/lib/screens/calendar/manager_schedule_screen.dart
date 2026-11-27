@@ -74,7 +74,10 @@ class _ManagerScheduleScreenState extends State<ManagerScheduleScreen> {
   Future<void> _addDraft(Map<String, dynamic> wish) async {
     final times = await showDialog<Map<String, String>>(
       context: context,
-      builder: (_) => const _TimeDialog(),
+      builder: (_) => _TimeDialog(
+        initialStart: wish['start_time']?.toString() ?? '10:00',
+        initialEnd: wish['end_time']?.toString() ?? '18:00',
+      ),
     );
     if (times == null) return;
 
@@ -115,8 +118,7 @@ class _ManagerScheduleScreenState extends State<ManagerScheduleScreen> {
       SnackBar(content: Text(ok ? 'Отправлено управляющему' : response.body)),
     );
     if (ok) {
-      // ↓↓↓ ДОБАВЛЕНО: ЗАКРЫВАЕМ ЭКРАН ПОСЛЕ ОТПРАВКИ ↓↓↓
-      Navigator.pop(context);
+      Navigator.pop(context); // Закрываем экран после отправки
     }
   }
 
@@ -132,6 +134,33 @@ class _ManagerScheduleScreenState extends State<ManagerScheduleScreen> {
     );
     if (ok) await _load();
   }
+
+  // ↓↓↓ МЕТОД ДЛЯ ИЗМЕНЕНИЯ ВРЕМЕНИ В ПОЖЕЛАНИИ ↓↓↓
+  Future<void> _editWishTime(Map<String, dynamic> wish) async {
+    final times = await showDialog<Map<String, String>>(
+      context: context,
+      builder: (_) => _TimeDialog(
+        initialStart: wish['start_time']?.toString() ?? '10:00',
+        initialEnd: wish['end_time']?.toString() ?? '18:00',
+      ),
+    );
+    if (times == null) return;
+
+    final response = await http.post(
+      Uri.parse('$_baseUrl/wishes'),
+      headers: {'Content-Type': 'application/json'},
+      body: jsonEncode({
+        'period_id': _period!['id'],
+        'user_id': wish['user_id'],
+        'wish_date': wish['wish_date'],
+        'wish_type': 'want',
+        'start_time': times['start'],
+        'end_time': times['end'],
+      }),
+    );
+    if (response.statusCode == 200) await _load();
+  }
+  // ↑↑↑ КОНЕЦ МЕТОДА ↑↑↑
 
   void _openDay(String dayStr) {
     final items = _wishes.where((w) => w['wish_date'].toString() == dayStr).toList();
@@ -175,7 +204,11 @@ class _ManagerScheduleScreenState extends State<ManagerScheduleScreen> {
                       );
                       final hasDraft = draft.isNotEmpty;
 
-                      // ↓↓↓ ДОБАВЛЕНА РАМКА ВОКРУГ КАЖДОЙ СТРОКИ ↓↓↓
+                      // Время из пожелания
+                      final wishTime = (wish['start_time'] != null && wish['end_time'] != null)
+                          ? '${wish['start_time']} – ${wish['end_time']}'
+                          : null;
+
                       return Container(
                         margin: const EdgeInsets.only(bottom: 8),
                         padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -186,16 +219,38 @@ class _ManagerScheduleScreenState extends State<ManagerScheduleScreen> {
                         child: ListTile(
                           contentPadding: EdgeInsets.zero,
                           title: Text(wish['username'].toString()),
-                          subtitle: Row(
+                          subtitle: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Container(width: 8, height: 8, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
-                              const SizedBox(width: 6),
-                              Text(label, style: TextStyle(color: color, fontSize: 13)),
+                              Row(
+                                children: [
+                                  Container(width: 8, height: 8, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
+                                  const SizedBox(width: 6),
+                                  Text(label, style: TextStyle(color: color, fontSize: 13)),
+                                ],
+                              ),
+                              if (wishTime != null)
+                                Padding(
+                                  padding: const EdgeInsets.only(top: 4),
+                                  child: Text(
+                                    wishTime,
+                                    style: const TextStyle(fontSize: 12, color: Color(0xFF7A716A)),
+                                  ),
+                                ),
                             ],
                           ),
                           trailing: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
+                              // Кнопка изменения времени
+                              if (type == 'want' && wishTime != null)
+                                TextButton(
+                                  onPressed: () async {
+                                    Navigator.pop(context);
+                                    await _editWishTime(wish);
+                                  },
+                                  child: const Text('Время', style: TextStyle(fontSize: 12)),
+                                ),
                               if (hasDraft) ...[
                                 Text(
                                   draft['time'].toString(),
@@ -231,7 +286,6 @@ class _ManagerScheduleScreenState extends State<ManagerScheduleScreen> {
                           ),
                         ),
                       );
-                      // ↑↑↑ КОНЕЦ РАМКИ ↑↑↑
                     }).toList(),
                   ),
           ),
@@ -278,7 +332,6 @@ class _ManagerScheduleScreenState extends State<ManagerScheduleScreen> {
                 final day = monthDays[index - leading];
                 final key = '${day.year.toString().padLeft(4, '0')}-${day.month.toString().padLeft(2, '0')}-${day.day.toString().padLeft(2, '0')}';
                 final count = counts[key] ?? 0;
-                // ↓↓↓ ИЗМЕНЕНО: ПРИГЛУШЕННЫЙ ФОН ДЛЯ ПУСТЫХ ДНЕЙ ↓↓↓
                 return InkWell(
                   onTap: () => _openDay(key),
                   borderRadius: BorderRadius.circular(16),
@@ -313,7 +366,6 @@ class _ManagerScheduleScreenState extends State<ManagerScheduleScreen> {
                     ),
                   ),
                 );
-                // ↑↑↑ КОНЕЦ ИЗМЕНЕНИЯ ↑↑↑
               },
             ),
           ],
@@ -324,7 +376,6 @@ class _ManagerScheduleScreenState extends State<ManagerScheduleScreen> {
 
   @override
   Widget build(BuildContext context) {
-    // ↓↓↓ ДОБАВЛЕНЫ ПРОВЕРКИ ДЛЯ МЕНЕДЖЕРА ↓↓↓
     if (AuthState.role == 'Менеджер' && _period?['status'] == 'director_review') {
       return Scaffold(
         appBar: AppBar(title: const Text('Сборка графика')),
@@ -338,9 +389,7 @@ class _ManagerScheduleScreenState extends State<ManagerScheduleScreen> {
         body: const Center(child: Text('График утверждён')),
       );
     }
-    // ↑↑↑ КОНЕЦ ПРОВЕРОК ↑↑↑
 
-    // ↓↓↓ ИЗМЕНЕНО: СБОР ВСЕХ ДНЕЙ ПЕРИОДА, А НЕ ТОЛЬКО С ПОЖЕЛАНИЯМИ ↓↓↓
     final counts = <String, int>{};
     for (final wish in _wishes) {
       final day = wish['wish_date'].toString();
@@ -357,7 +406,6 @@ class _ManagerScheduleScreenState extends State<ManagerScheduleScreen> {
         '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}',
       );
     }
-    // ↑↑↑ КОНЕЦ ИЗМЕНЕНИЯ ↑↑↑
 
     return Scaffold(
       appBar: AppBar(
@@ -437,17 +485,30 @@ class _ManagerScheduleScreenState extends State<ManagerScheduleScreen> {
   }
 }
 
-// ↓↓↓ ДИАЛОГ ДЛЯ ВВОДА ВРЕМЕНИ (БЕЗ ИЗМЕНЕНИЙ) ↓↓↓
+// ↓↓↓ ОБНОВЛЁННЫЙ ДИАЛОГ ВРЕМЕНИ С ВОЗМОЖНОСТЬЮ ПЕРЕДАЧИ НАЧАЛЬНЫХ ЗНАЧЕНИЙ ↓↓↓
 class _TimeDialog extends StatefulWidget {
-  const _TimeDialog();
+  final String initialStart;
+  final String initialEnd;
+
+  const _TimeDialog({
+    this.initialStart = '10:00',
+    this.initialEnd = '18:00',
+  });
 
   @override
   State<_TimeDialog> createState() => _TimeDialogState();
 }
 
 class _TimeDialogState extends State<_TimeDialog> {
-  final _start = TextEditingController(text: '10:00');
-  final _end = TextEditingController(text: '18:00');
+  late final TextEditingController _start;
+  late final TextEditingController _end;
+
+  @override
+  void initState() {
+    super.initState();
+    _start = TextEditingController(text: widget.initialStart);
+    _end = TextEditingController(text: widget.initialEnd);
+  }
 
   @override
   void dispose() {

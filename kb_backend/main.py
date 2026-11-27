@@ -387,6 +387,8 @@ class WishData(BaseModel):
     wish_date: date
     wish_type: str
     comment: str | None = None
+    start_time: str | None = None
+    end_time: str | None = None
 
 
 @app.get("/periods/current")
@@ -466,12 +468,16 @@ def save_wish(data: WishData):
 
         cur.execute(
             """
-            INSERT INTO shift_wishes (period_id, user_id, wish_date, wish_type, comment)
-            VALUES (%s, %s, %s, %s, %s)
+            INSERT INTO shift_wishes (period_id, user_id, wish_date, wish_type, comment, start_time, end_time)
+            VALUES (%s, %s, %s, %s, %s, %s, %s)
             ON CONFLICT (period_id, user_id, wish_date)
-            DO UPDATE SET wish_type = EXCLUDED.wish_type, comment = EXCLUDED.comment
+            DO UPDATE SET
+              wish_type = EXCLUDED.wish_type,
+              comment = EXCLUDED.comment,
+              start_time = EXCLUDED.start_time,
+              end_time = EXCLUDED.end_time
             """,
-            (period_id, data.user_id, data.wish_date, data.wish_type, data.comment),
+            (period_id, data.user_id, data.wish_date, data.wish_type, data.comment, data.start_time, data.end_time),
         )
         conn.commit()
         return {"ok": True}
@@ -488,7 +494,7 @@ def get_wishes(period_id: int, user_id: int | None = None):
         if user_id is None:
             cur.execute(
                 """
-                SELECT w.id, w.user_id, u.username, w.wish_date, w.wish_type, w.comment
+                SELECT w.id, w.user_id, u.username, w.wish_date, w.wish_type, w.comment, w.start_time, w.end_time
                 FROM shift_wishes w
                 JOIN users u ON u.id = w.user_id
                 WHERE w.period_id = %s
@@ -499,7 +505,7 @@ def get_wishes(period_id: int, user_id: int | None = None):
         else:
             cur.execute(
                 """
-                SELECT w.id, w.user_id, u.username, w.wish_date, w.wish_type, w.comment
+                SELECT w.id, w.user_id, u.username, w.wish_date, w.wish_type, w.comment, w.start_time, w.end_time
                 FROM shift_wishes w
                 JOIN users u ON u.id = w.user_id
                 WHERE w.period_id = %s AND w.user_id = %s
@@ -518,6 +524,8 @@ def get_wishes(period_id: int, user_id: int | None = None):
                     "wish_date": str(row["wish_date"]),
                     "wish_type": row["wish_type"],
                     "comment": row["comment"],
+                    "start_time": row.get("start_time"),
+                    "end_time": row.get("end_time"),
                 })
             else:
                 wishes.append({
@@ -527,6 +535,8 @@ def get_wishes(period_id: int, user_id: int | None = None):
                     "wish_date": str(row[3]),
                     "wish_type": row[4],
                     "comment": row[5],
+                    "start_time": row[6] if len(row) > 6 else None,
+                    "end_time": row[7] if len(row) > 7 else None,
                 })
         return {"wishes": wishes}
     finally:
@@ -549,10 +559,8 @@ def add_draft_shift(data: DraftShiftData):
     cur = conn.cursor()
     try:
         status = _period_status(cur, data.period_id)
-        # ↓↓↓ ИЗМЕНЕНО: разрешаем редактирование везде, кроме published ↓↓↓
         if status == "published":
             raise HTTPException(status_code=400, detail="График уже утверждён")
-        # ↑↑↑ КОНЕЦ ИЗМЕНЕНИЯ ↑↑↑
 
         cur.execute(
             """
@@ -776,10 +784,6 @@ def save_progress(course_id: int, data: ProgressData):
         conn.close()
 
 
-# ============================================
-# ОБУЧЕНИЕ: РАЗДЕЛЫ И ТЕСТЫ
-# ============================================
-
 class SectionData(BaseModel):
     title: str
     role: str
@@ -897,7 +901,6 @@ def create_test(data: dict):
     conn = get_connection()
     cur = conn.cursor()
     try:
-        # ↓↓↓ ИСПРАВЛЕНО: добавлен section_id ↓↓↓
         cur.execute(
             "INSERT INTO tests (section_id, title, role) VALUES (%s, %s, %s) RETURNING id",
             (data["section_id"], data["title"], data["role"]),
@@ -916,6 +919,7 @@ def create_test(data: dict):
         cur.close()
         conn.close()
 
+
 @app.delete("/draft-shifts/{draft_id}")
 def delete_draft(draft_id: int):
     conn = get_connection()
@@ -927,6 +931,7 @@ def delete_draft(draft_id: int):
     finally:
         cur.close()
         conn.close()
+
 
 @app.delete("/wishes/{wish_id}")
 def delete_wish(wish_id: int):
