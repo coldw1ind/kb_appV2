@@ -24,6 +24,7 @@ class CalendarScreen extends StatefulWidget {
 class _CalendarScreenState extends State<CalendarScreen> {
   Map<DateTime, List<Map<String, String>>> _events = {};
   Map<String, String> _wishes = {};
+  Map<String, dynamic>? _period; // ДОБАВЛЕНО
   bool _loading = true;
 
   DateTime _selectedDate = DateTime.now();
@@ -45,7 +46,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
     try {
       final shiftsRes = await http.get(Uri.parse('${ApiConfig.baseUrl}/shifts'));
       final peopleRes = await http.get(Uri.parse('${ApiConfig.baseUrl}/employees'));
-      final periodRes = await http.get(Uri.parse('${ApiConfig.baseUrl}/periods/current'));
+      final periodRes = await http.get(Uri.parse('${ApiConfig.baseUrl}/periods/current')); // ДОБАВЛЕНО
 
       final barById = <String, String>{};
       if (peopleRes.statusCode == 200) {
@@ -99,6 +100,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
       setState(() {
         _events = mapped;
         _wishes = wishes;
+        _period = (jsonDecode(periodRes.body) as Map)['period'] as Map<String, dynamic>?; // ДОБАВЛЕНО
       });
     } finally {
       if (mounted) setState(() => _loading = false);
@@ -165,8 +167,15 @@ class _CalendarScreenState extends State<CalendarScreen> {
     final textTheme = Theme.of(context).textTheme;
     final selectedWish = _wishes[_key(_selectedDate)];
 
+    // ↓↓↓ ЛОГИКА ДЛЯ КНОПКИ "СБОРКА ГРАФИКА" ↓↓↓
+    final status = _period?['status'];
+    final canAssemble = AuthState.role == 'Управляющий'
+        ? status == 'director_review'
+        : AuthState.role == 'Менеджер' && status != 'director_review' && status != 'published';
+    // ↑↑↑ КОНЕЦ ЛОГИКИ ↑↑↑
+
     return Scaffold(
-      backgroundColor: const Color(0xFFFFF7F2), // Кремовый фон
+      backgroundColor: const Color(0xFFFFF7F2),
       appBar: AppBar(
         title: const Text('График'),
         backgroundColor: Colors.transparent,
@@ -205,11 +214,9 @@ class _CalendarScreenState extends State<CalendarScreen> {
                     },
                     headerStyle: const HeaderStyle(formatButtonVisible: false),
                     calendarStyle: CalendarStyle(
-                      // Убираем серую заливку у обычных дней
                       defaultDecoration: const BoxDecoration(),
                       weekendDecoration: const BoxDecoration(),
                       outsideDecoration: const BoxDecoration(),
-                      // Выбранный день — коралловый
                       selectedDecoration: const BoxDecoration(
                         color: AppColors.coral,
                         shape: BoxShape.circle,
@@ -240,7 +247,6 @@ class _CalendarScreenState extends State<CalendarScreen> {
                       },
                     ),
                   ),
-                  // ↓↓↓ КНОПКА ВЗЯТЬ СМЕНУ ↓↓↓
                   Padding(
                     padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
                     child: Column(
@@ -262,7 +268,6 @@ class _CalendarScreenState extends State<CalendarScreen> {
                       ],
                     ),
                   ),
-                  // ↑↑↑ КОНЕЦ КНОПКИ ↑↑↑
                   if (_loading)
                     const Padding(
                       padding: EdgeInsets.all(24),
@@ -291,7 +296,8 @@ class _CalendarScreenState extends State<CalendarScreen> {
                         ),
                       );
                     }),
-                  if (AuthState.role == 'Менеджер' || AuthState.role == 'Управляющий')
+                  // ↓↓↓ ИЗМЕНЕНО: КНОПКА ПОКАЗЫВАЕТСЯ ТОЛЬКО ПО РОЛЯМ И СТАТУСУ ↓↓↓
+                  if (canAssemble)
                     Padding(
                       padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
                       child: SizedBox(
@@ -304,13 +310,14 @@ class _CalendarScreenState extends State<CalendarScreen> {
                               MaterialPageRoute(
                                 builder: (_) => const ManagerScheduleScreen(),
                               ),
-                            );
+                            ).then((_) => _load());
                           },
                           icon: const Icon(Icons.edit_calendar_outlined, size: 20),
                           label: const Text('Сборка графика'),
                         ),
                       ),
                     ),
+                  // ↑↑↑ КОНЕЦ ИЗМЕНЕНИЯ ↑↑↑
                 ],
               ),
             ),

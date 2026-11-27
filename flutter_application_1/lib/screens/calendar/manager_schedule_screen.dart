@@ -114,7 +114,10 @@ class _ManagerScheduleScreenState extends State<ManagerScheduleScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(ok ? 'Отправлено управляющему' : response.body)),
     );
-    if (ok) await _load();
+    if (ok) {
+      // ↓↓↓ ДОБАВЛЕНО: ЗАКРЫВАЕМ ЭКРАН ПОСЛЕ ОТПРАВКИ ↓↓↓
+      Navigator.pop(context);
+    }
   }
 
   Future<void> _publish() async {
@@ -166,61 +169,69 @@ class _ManagerScheduleScreenState extends State<ManagerScheduleScreen> {
                                   ? 'Не может'
                                   : 'Нет';
                       
-                      // Ищем существующий черновик для этого пользователя на этот день
                       final draft = _drafts.firstWhere(
                         (d) => d['user_id'] == wish['user_id'] && d['shift_date'].toString().startsWith(dayStr),
                         orElse: () => <String, dynamic>{},
                       );
-                      final hasDraft = draft.isNotEmpty; // Проверяем, есть ли данные
+                      final hasDraft = draft.isNotEmpty;
 
-                      return ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        title: Text(wish['username'].toString()),
-                        subtitle: Row(
-                          children: [
-                            Container(width: 8, height: 8, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
-                            const SizedBox(width: 6),
-                            Text(label, style: TextStyle(color: color, fontSize: 13)),
-                          ],
+                      // ↓↓↓ ДОБАВЛЕНА РАМКА ВОКРУГ КАЖДОЙ СТРОКИ ↓↓↓
+                      return Container(
+                        margin: const EdgeInsets.only(bottom: 8),
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        decoration: BoxDecoration(
+                          border: Border.all(color: const Color(0xFFEDE6DF)),
+                          borderRadius: BorderRadius.circular(12),
                         ),
-                        trailing: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            // ↓↓↓ ИСПОЛЬЗУЕМ hasDraft ВМЕСТО draft != null ↓↓↓
-                            if (hasDraft) ...[
-                              Text(
-                                draft['time'].toString(),
-                                style: const TextStyle(fontSize: 12, color: Color(0xFF047857)),
-                              ),
-                              const SizedBox(width: 8),
-                              TextButton(
-                                onPressed: () async {
-                                  Navigator.pop(context);
-                                  await _removeDraft(draft['id'] as int);
-                                },
-                                child: const Text('Убрать'),
-                              ),
-                            ] else if (type != 'off') ...[
-                              TextButton(
-                                onPressed: () async {
-                                  Navigator.pop(context);
-                                  await _addDraft(wish);
-                                },
-                                child: const Text('В смену'),
-                              ),
-                              TextButton(
-                                onPressed: () async {
-                                  Navigator.pop(context);
-                                  await _removeWish(wish['id'] as int);
-                                },
-                                child: const Text('Снять'),
-                              ),
-                            ] else ...[
-                              const Text('—'),
+                        child: ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          title: Text(wish['username'].toString()),
+                          subtitle: Row(
+                            children: [
+                              Container(width: 8, height: 8, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
+                              const SizedBox(width: 6),
+                              Text(label, style: TextStyle(color: color, fontSize: 13)),
                             ],
-                          ],
+                          ),
+                          trailing: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              if (hasDraft) ...[
+                                Text(
+                                  draft['time'].toString(),
+                                  style: const TextStyle(fontSize: 12, color: Color(0xFF047857)),
+                                ),
+                                const SizedBox(width: 8),
+                                TextButton(
+                                  onPressed: () async {
+                                    Navigator.pop(context);
+                                    await _removeDraft(draft['id'] as int);
+                                  },
+                                  child: const Text('Убрать'),
+                                ),
+                              ] else if (type != 'off') ...[
+                                TextButton(
+                                  onPressed: () async {
+                                    Navigator.pop(context);
+                                    await _addDraft(wish);
+                                  },
+                                  child: const Text('В смену'),
+                                ),
+                                TextButton(
+                                  onPressed: () async {
+                                    Navigator.pop(context);
+                                    await _removeWish(wish['id'] as int);
+                                  },
+                                  child: const Text('Снять'),
+                                ),
+                              ] else ...[
+                                const Text('—'),
+                              ],
+                            ],
+                          ),
                         ),
                       );
+                      // ↑↑↑ КОНЕЦ РАМКИ ↑↑↑
                     }).toList(),
                   ),
           ),
@@ -267,13 +278,14 @@ class _ManagerScheduleScreenState extends State<ManagerScheduleScreen> {
                 final day = monthDays[index - leading];
                 final key = '${day.year.toString().padLeft(4, '0')}-${day.month.toString().padLeft(2, '0')}-${day.day.toString().padLeft(2, '0')}';
                 final count = counts[key] ?? 0;
+                // ↓↓↓ ИЗМЕНЕНО: ПРИГЛУШЕННЫЙ ФОН ДЛЯ ПУСТЫХ ДНЕЙ ↓↓↓
                 return InkWell(
                   onTap: () => _openDay(key),
                   borderRadius: BorderRadius.circular(16),
                   child: Container(
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: count == 0 ? const Color(0xFFF3EEE9) : Colors.white,
                       borderRadius: BorderRadius.circular(16),
                     ),
                     child: Column(
@@ -286,7 +298,11 @@ class _ManagerScheduleScreenState extends State<ManagerScheduleScreen> {
                         const Spacer(),
                         Text(
                           '${day.day}',
-                          style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
+                          style: TextStyle(
+                            fontSize: 22,
+                            fontWeight: FontWeight.w700,
+                            color: count == 0 ? const Color(0xFFC4BBB3) : const Color(0xFF2C2420),
+                          ),
                         ),
                         const SizedBox(height: 2),
                         Text(
@@ -297,6 +313,7 @@ class _ManagerScheduleScreenState extends State<ManagerScheduleScreen> {
                     ),
                   ),
                 );
+                // ↑↑↑ КОНЕЦ ИЗМЕНЕНИЯ ↑↑↑
               },
             ),
           ],
@@ -307,13 +324,40 @@ class _ManagerScheduleScreenState extends State<ManagerScheduleScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // ↓↓↓ ДОБАВЛЕНЫ ПРОВЕРКИ ДЛЯ МЕНЕДЖЕРА ↓↓↓
+    if (AuthState.role == 'Менеджер' && _period?['status'] == 'director_review') {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Сборка графика')),
+        body: const Center(child: Text('График уже у управляющего')),
+      );
+    }
+
+    if (AuthState.role == 'Менеджер' && _period?['status'] == 'published') {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Сборка графика')),
+        body: const Center(child: Text('График утверждён')),
+      );
+    }
+    // ↑↑↑ КОНЕЦ ПРОВЕРОК ↑↑↑
+
+    // ↓↓↓ ИЗМЕНЕНО: СБОР ВСЕХ ДНЕЙ ПЕРИОДА, А НЕ ТОЛЬКО С ПОЖЕЛАНИЯМИ ↓↓↓
     final counts = <String, int>{};
     for (final wish in _wishes) {
       final day = wish['wish_date'].toString();
       counts[day] = (counts[day] ?? 0) + 1;
     }
-    
-    final days = counts.keys.toList()..sort();
+
+    final start = DateTime.parse(_period!['start_date'].toString());
+    final end = DateTime.parse(_period!['end_date'].toString());
+    final days = <String>[];
+    for (var d = DateTime(start.year, start.month, start.day);
+        !d.isAfter(end);
+        d = d.add(const Duration(days: 1))) {
+      days.add(
+        '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}',
+      );
+    }
+    // ↑↑↑ КОНЕЦ ИЗМЕНЕНИЯ ↑↑↑
 
     return Scaffold(
       appBar: AppBar(
@@ -393,7 +437,7 @@ class _ManagerScheduleScreenState extends State<ManagerScheduleScreen> {
   }
 }
 
-// ↓↓↓ ДИАЛОГ ДЛЯ ВВОДА ВРЕМЕНИ ↓↓↓
+// ↓↓↓ ДИАЛОГ ДЛЯ ВВОДА ВРЕМЕНИ (БЕЗ ИЗМЕНЕНИЙ) ↓↓↓
 class _TimeDialog extends StatefulWidget {
   const _TimeDialog();
 
