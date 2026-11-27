@@ -674,8 +674,8 @@ def close_wishes(period_id: int):
         status = _period_status(cur, period_id)
         if status is None:
             raise HTTPException(status_code=404, detail="Период не найден")
-        if status != "manager_review":
-            raise HTTPException(status_code=400, detail="Сначала закрой набор")
+        if status != "collecting":
+            raise HTTPException(status_code=400, detail="Набор уже закрыт или период в другом статусе")
 
         cur.execute(
             """

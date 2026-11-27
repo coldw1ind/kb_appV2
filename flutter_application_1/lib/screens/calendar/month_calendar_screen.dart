@@ -24,7 +24,7 @@ class CalendarScreen extends StatefulWidget {
 class _CalendarScreenState extends State<CalendarScreen> {
   Map<DateTime, List<Map<String, String>>> _events = {};
   Map<String, String> _wishes = {};
-  Map<String, dynamic>? _period; // ДОБАВЛЕНО
+  Map<String, dynamic>? _period;
   bool _loading = true;
 
   DateTime _selectedDate = DateTime.now();
@@ -46,7 +46,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
     try {
       final shiftsRes = await http.get(Uri.parse('${ApiConfig.baseUrl}/shifts'));
       final peopleRes = await http.get(Uri.parse('${ApiConfig.baseUrl}/employees'));
-      final periodRes = await http.get(Uri.parse('${ApiConfig.baseUrl}/periods/current')); // ДОБАВЛЕНО
+      final periodRes = await http.get(Uri.parse('${ApiConfig.baseUrl}/periods/current'));
 
       final barById = <String, String>{};
       if (peopleRes.statusCode == 200) {
@@ -100,7 +100,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
       setState(() {
         _events = mapped;
         _wishes = wishes;
-        _period = (jsonDecode(periodRes.body) as Map)['period'] as Map<String, dynamic>?; // ДОБАВЛЕНО
+        _period = (jsonDecode(periodRes.body) as Map)['period'] as Map<String, dynamic>?;
       });
     } finally {
       if (mounted) setState(() => _loading = false);
@@ -167,12 +167,14 @@ class _CalendarScreenState extends State<CalendarScreen> {
     final textTheme = Theme.of(context).textTheme;
     final selectedWish = _wishes[_key(_selectedDate)];
 
-    // ↓↓↓ ЛОГИКА ДЛЯ КНОПКИ "СБОРКА ГРАФИКА" ↓↓↓
     final status = _period?['status'];
     final canAssemble = AuthState.role == 'Управляющий'
         ? status == 'director_review'
         : AuthState.role == 'Менеджер' && status != 'director_review' && status != 'published';
-    // ↑↑↑ КОНЕЦ ЛОГИКИ ↑↑↑
+
+    // ↓↓↓ ДОБАВЛЕНО: ПРОВЕРКА НА НАЛИЧИЕ СМЕНЫ В ВЫБРАННЫЙ ДЕНЬ ↓↓↓
+    final mineToday = _getEventsForDay(_selectedDate).any((e) => e['mine'] == '1');
+    // ↑↑↑ КОНЕЦ ИЗМЕНЕНИЯ ↑↑↑
 
     return Scaffold(
       backgroundColor: const Color(0xFFFFF7F2),
@@ -230,7 +232,28 @@ class _CalendarScreenState extends State<CalendarScreen> {
                         shape: BoxShape.circle,
                       ),
                     ),
+                    // ↓↓↓ ИЗМЕНЕНО: ДОБАВЛЕН defaultBuilder И ОБНОВЛЕН markerBuilder ↓↓↓
                     calendarBuilders: CalendarBuilders(
+                      defaultBuilder: (context, date, _) {
+                        final events = _getEventsForDay(date);
+                        final mine = events.any((e) => e['mine'] == '1');
+                        if (!mine) return null;
+                        return Center(
+                          child: Container(
+                            width: 36,
+                            height: 36,
+                            decoration: BoxDecoration(
+                              color: AppColors.coral.withValues(alpha: 0.18),
+                              shape: BoxShape.circle,
+                            ),
+                            alignment: Alignment.center,
+                            child: Text(
+                              '${date.day}',
+                              style: const TextStyle(fontWeight: FontWeight.w700),
+                            ),
+                          ),
+                        );
+                      },
                       markerBuilder: (context, date, events) {
                         final type = _wishes[_key(date)];
                         final color = _wishColor(type);
@@ -239,13 +262,11 @@ class _CalendarScreenState extends State<CalendarScreen> {
                           margin: const EdgeInsets.only(top: 5),
                           width: 6,
                           height: 6,
-                          decoration: BoxDecoration(
-                            color: color,
-                            shape: BoxShape.circle,
-                          ),
+                          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
                         );
                       },
                     ),
+                    // ↑↑↑ КОНЕЦ ИЗМЕНЕНИЯ ↑↑↑
                   ),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
@@ -253,18 +274,26 @@ class _CalendarScreenState extends State<CalendarScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          '${_key(_selectedDate)} · ${selectedWish == 'want' ? 'Смена взята' : 'Свободно'}',
+                          '${_key(_selectedDate)} · ${mineToday ? 'Смена есть' : selectedWish == 'want' ? 'Смена взята' : 'Свободно'}',
                           style: const TextStyle(fontWeight: FontWeight.w700),
                         ),
                         const SizedBox(height: 12),
+                        // ↓↓↓ ИЗМЕНЕНО: КНОПКА УЧИТЫВАЕТ mineToday ↓↓↓
                         SizedBox(
                           width: double.infinity,
                           height: 48,
                           child: ElevatedButton(
-                            onPressed: selectedWish == 'want' ? null : () => _setWish('want'),
-                            child: Text(selectedWish == 'want' ? 'Смена взята' : 'Взять смену'),
+                            onPressed: (selectedWish == 'want' || mineToday) ? null : () => _setWish('want'),
+                            child: Text(
+                              mineToday
+                                  ? 'Смена есть'
+                                  : selectedWish == 'want'
+                                      ? 'Смена взята'
+                                      : 'Взять смену',
+                            ),
                           ),
                         ),
+                        // ↑↑↑ КОНЕЦ ИЗМЕНЕНИЯ ↑↑↑
                       ],
                     ),
                   ),
@@ -296,7 +325,6 @@ class _CalendarScreenState extends State<CalendarScreen> {
                         ),
                       );
                     }),
-                  // ↓↓↓ ИЗМЕНЕНО: КНОПКА ПОКАЗЫВАЕТСЯ ТОЛЬКО ПО РОЛЯМ И СТАТУСУ ↓↓↓
                   if (canAssemble)
                     Padding(
                       padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
@@ -317,7 +345,6 @@ class _CalendarScreenState extends State<CalendarScreen> {
                         ),
                       ),
                     ),
-                  // ↑↑↑ КОНЕЦ ИЗМЕНЕНИЯ ↑↑↑
                 ],
               ),
             ),
