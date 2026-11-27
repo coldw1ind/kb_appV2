@@ -172,7 +172,10 @@ class _CalendarScreenState extends State<CalendarScreen> {
         ? status == 'director_review'
         : AuthState.role == 'Менеджер' && status != 'director_review' && status != 'published';
 
-    // ↓↓↓ ДОБАВЛЕНО: ПРОВЕРКА НА НАЛИЧИЕ СМЕНЫ В ВЫБРАННЫЙ ДЕНЬ ↓↓↓
+    // ↓↓↓ ИЗМЕНЕНО: ДОБАВЛЕНА ПРОВЕРКА НА ПРОШЕДШИЕ ДНИ ↓↓↓
+    final today = DateTime.now();
+    final selected = DateTime(_selectedDate.year, _selectedDate.month, _selectedDate.day);
+    final isPast = selected.isBefore(DateTime(today.year, today.month, today.day));
     final mineToday = _getEventsForDay(_selectedDate).any((e) => e['mine'] == '1');
     // ↑↑↑ КОНЕЦ ИЗМЕНЕНИЯ ↑↑↑
 
@@ -232,7 +235,6 @@ class _CalendarScreenState extends State<CalendarScreen> {
                         shape: BoxShape.circle,
                       ),
                     ),
-                    // ↓↓↓ ИЗМЕНЕНО: ДОБАВЛЕН defaultBuilder И ОБНОВЛЕН markerBuilder ↓↓↓
                     calendarBuilders: CalendarBuilders(
                       defaultBuilder: (context, date, _) {
                         final events = _getEventsForDay(date);
@@ -266,7 +268,6 @@ class _CalendarScreenState extends State<CalendarScreen> {
                         );
                       },
                     ),
-                    // ↑↑↑ КОНЕЦ ИЗМЕНЕНИЯ ↑↑↑
                   ),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
@@ -274,22 +275,27 @@ class _CalendarScreenState extends State<CalendarScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          '${_key(_selectedDate)} · ${mineToday ? 'Смена есть' : selectedWish == 'want' ? 'Смена взята' : 'Свободно'}',
+                          // ↓↓↓ ИЗМЕНЕНО: ОТОБРАЖЕНИЕ СТАТУСА С УЧЕТОМ isPast ↓↓↓
+                          '${_key(_selectedDate)} · ${isPast ? 'Прошло' : mineToday ? 'Смена есть' : selectedWish == 'want' ? 'Смена взята' : 'Свободно'}',
                           style: const TextStyle(fontWeight: FontWeight.w700),
                         ),
                         const SizedBox(height: 12),
-                        // ↓↓↓ ИЗМЕНЕНО: КНОПКА УЧИТЫВАЕТ mineToday ↓↓↓
+                        // ↓↓↓ ИЗМЕНЕНО: КНОПКА БЛОКИРУЕТСЯ ДЛЯ ПРОШЕДШИХ ДНЕЙ ↓↓↓
                         SizedBox(
                           width: double.infinity,
                           height: 48,
                           child: ElevatedButton(
-                            onPressed: (selectedWish == 'want' || mineToday) ? null : () => _setWish('want'),
+                            onPressed: (isPast || selectedWish == 'want' || mineToday)
+                                ? null
+                                : () => _setWish('want'),
                             child: Text(
-                              mineToday
-                                  ? 'Смена есть'
-                                  : selectedWish == 'want'
-                                      ? 'Смена взята'
-                                      : 'Взять смену',
+                              isPast
+                                  ? 'Прошло'
+                                  : mineToday
+                                      ? 'Смена есть'
+                                      : selectedWish == 'want'
+                                          ? 'Смена взята'
+                                          : 'Взять смену',
                             ),
                           ),
                         ),
