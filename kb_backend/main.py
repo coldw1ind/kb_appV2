@@ -400,7 +400,6 @@ def get_current_period():
             """
             SELECT id, title, start_date, end_date, status
             FROM schedule_periods
-            WHERE status != 'published'
             ORDER BY id DESC
             LIMIT 1
             """
@@ -558,10 +557,7 @@ def add_draft_shift(data: DraftShiftData):
     conn = get_connection()
     cur = conn.cursor()
     try:
-        status = _period_status(cur, data.period_id)
-        if status == "published":
-            raise HTTPException(status_code=400, detail="График уже утверждён")
-
+        # Drafts can be edited at any time; publish copies them to real shifts.
         cur.execute(
             """
             INSERT INTO draft_shifts
@@ -722,9 +718,8 @@ def publish_period(period_id: int):
             end_date = period[2]
             status = period[3]
 
-        if status != "director_review":
-            raise HTTPException(status_code=400, detail="График ещё не у управляющего")
-
+        # Allow publish / re-publish from any status.
+        # Drafts are always the source of truth for the published shifts.
         cur.execute(
             """
             DELETE FROM shifts
