@@ -20,20 +20,27 @@ class _ScheduleGridScreenState extends State<ScheduleGridScreen> {
   List<Map<String, dynamic>> _employees = [];
   List<Map<String, dynamic>> _wishes = [];
   List<Map<String, dynamic>> _drafts = [];
+  List<Map<String, dynamic>> _published = [];
 
   final ScrollController _namesVerticalController = ScrollController();
   final ScrollController _bodyVerticalController = ScrollController();
   final ScrollController _headerController = ScrollController();
   final ScrollController _bodyHorizontalController = ScrollController();
 
+  DateTime? _visibleMonth;
+
   static const _weekdays = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
+  static const _months = [
+    '', 'январь', 'февраль', 'март', 'апрель', 'май', 'июнь',
+    'июль', 'август', 'сентябрь', 'октябрь', 'ноябрь', 'декабрь',
+  ];
   static const _nameColumnWidth = 168.0;
-  static const _dayColumnWidth = 92.0;
+  static const _dayColumnWidth = 96.0;
 
   @override
   void initState() {
     super.initState();
-    _bodyHorizontalController.addListener(_syncHeader);
+    _bodyHorizontalController.addListener(_onHorizontalScroll);
     _bodyVerticalController.addListener(_syncNames);
     _namesVerticalController.addListener(_syncBodyFromNames);
     _load();
@@ -48,9 +55,29 @@ class _ScheduleGridScreenState extends State<ScheduleGridScreen> {
     super.dispose();
   }
 
+  void _onHorizontalScroll() {
+    _syncHeader();
+    _updateVisibleMonth();
+  }
+
   void _syncHeader() {
-    if (_headerController.hasClients && _headerController.offset != _bodyHorizontalController.offset) {
+    if (_headerController.hasClients &&
+        _headerController.offset != _bodyHorizontalController.offset) {
       _headerController.jumpTo(_bodyHorizontalController.offset);
+    }
+  }
+
+  void _updateVisibleMonth() {
+    final days = _daysOrEmpty();
+    if (days.isEmpty || !_bodyHorizontalController.hasClients) return;
+    final idx = (_bodyHorizontalController.offset / _dayColumnWidth).floor()
+        .clamp(0, days.length - 1);
+    final day = days[idx];
+    final month = DateTime(day.year, day.month);
+    if (_visibleMonth == null ||
+        _visibleMonth!.year != month.year ||
+        _visibleMonth!.month != month.month) {
+      setState(() => _visibleMonth = month);
     }
   }
 
@@ -107,19 +134,37 @@ class _ScheduleGridScreenState extends State<ScheduleGridScreen> {
           .where((e) => myBar.isEmpty || (e['bar'] ?? '').toString() == myBar)
           .toList();
 
-      // Sort by username for stable order
       filteredEmps.sort((a, b) =>
           (a['username'] ?? '').toString().compareTo((b['username'] ?? '').toString()));
 
       final wishesRes = await http.get(Uri.parse('${ApiConfig.baseUrl}/wishes?period_id=$id'));
       final draftsRes = await http.get(Uri.parse('${ApiConfig.baseUrl}/draft-shifts?period_id=$id'));
+      final shiftsRes = await http.get(Uri.parse('${ApiConfig.baseUrl}/shifts'));
+
+      final start = DateTime.parse(period['start_date'].toString());
+      final end = DateTime.parse(period['end_date'].toString());
+      final published = ((jsonDecode(shiftsRes.body)['shifts'] ?? []) as List)
+          .cast<Map<String, dynamic>>()
+          .where((s) {
+            final d = DateTime.tryParse((s['date'] ?? '').toString());
+            if (d == null) return false;
+            final day = DateTime(d.year, d.month, d.day);
+            return !day.isBefore(DateTime(start.year, start.month, start.day)) &&
+                !day.isAfter(DateTime(end.year, end.month, end.day));
+          })
+          .toList();
 
       setState(() {
         _period = period;
         _employees = filteredEmps;
         _wishes = ((jsonDecode(wishesRes.body)['wishes'] ?? []) as List).cast<Map<String, dynamic>>();
         _drafts = ((jsonDecode(draftsRes.body)['draft_shifts'] ?? []) as List).cast<Map<String, dynamic>>();
+        _published = published;
         _loading = false;
+        final days = _daysOrEmpty();
+        if (days.isNotEmpty && _visibleMonth == null) {
+          _visibleMonth = DateTime(days.first.year, days.first.month);
+        }
       });
     } catch (e) {
       setState(() {
@@ -129,6 +174,11 @@ class _ScheduleGridScreenState extends State<ScheduleGridScreen> {
     }
   }
 
+  List<DateTime> _daysOrEmpty() {
+    if (_period == null) return [];
+    return _days();
+  }
+
   List<DateTime> _days() {
     final start = DateTime.parse(_period!['start_date'].toString());
     final end = DateTime.parse(_period!['end_date'].toString());
@@ -136,6 +186,34 @@ class _ScheduleGridScreenState extends State<ScheduleGridScreen> {
       for (var d = start; !d.isAfter(end); d = d.add(const Duration(days: 1)))
         DateTime(d.year, d.month, d.day),
     ];
+  }
+
+  List<DateTime> _monthsInPeriod() {
+    final days = _daysOrEmpty();
+    final seen = <String>{};
+    final out = <DateTime>[];
+    for (final d in days) {
+      final key = '${d.year}-${d.month}';
+      if (seen.add(key)) out.add(DateTime(d.year, d.month));
+    }
+    return out;
+  }
+
+  String _monthLabel(DateTime m) => '${_months[m.month]} ${m.year}';
+
+  void _jumpToMonth(DateTime month) {
+    final days = _daysOrEmpty();
+    final idx = days.indexWhere((d) => d.year == month.year && d.month == month.month);
+    if (idx < 0) return;
+    final offset = idx * _dayColumnWidth;
+    if (_bodyHorizontalController.hasClients) {
+      _bodyHorizontalController.animateTo(
+        offset,
+        duration: const Duration(milliseconds: 280),
+        curve: Curves.easeOut,
+      );
+    }
+    setState(() => _visibleMonth = month);
   }
 
   String _dateKey(DateTime day) =>
@@ -166,9 +244,58 @@ class _ScheduleGridScreenState extends State<ScheduleGridScreen> {
     return null;
   }
 
-  Future<void> _editCell(int userId, String username, String date, Map<String, dynamic>? existingDraft) async {
-    final wish = _wishFor(userId, date);
-    if (wish?['wish_type'] == 'off') {
+  /// What employees would see after the next publish.
+  Map<String, String> _intendedShifts() {
+    final map = <String, String>{};
+    for (final emp in _employees) {
+      final userId = emp['id'] as int;
+      final role = (emp['employee_role'] ?? 'Официант').toString();
+      for (final day in _daysOrEmpty()) {
+        final date = _dateKey(day);
+        final draft = _draftFor(userId, date);
+        final wish = _wishFor(userId, date);
+        if (draft != null) {
+          map['$userId|$date'] = '${draft['time']}|${draft['role']}';
+        } else if (wish != null && wish['wish_type'] != 'off') {
+          final st = wish['start_time']?.toString();
+          final et = wish['end_time']?.toString();
+          if (st != null && et != null && st.isNotEmpty && et.isNotEmpty && st != 'null') {
+            map['$userId|$date'] = '$st – $et|$role';
+          }
+        }
+      }
+    }
+    return map;
+  }
+
+  Map<String, String> _publishedMap() {
+    final map = <String, String>{};
+    for (final s in _published) {
+      final userId = s['user_id'];
+      final date = (s['date'] ?? '').toString().substring(0, 10);
+      map['$userId|$date'] = '${s['time']}|${s['role']}';
+    }
+    return map;
+  }
+
+  bool get _hasChanges {
+    final a = _intendedShifts();
+    final b = _publishedMap();
+    if (a.length != b.length) return true;
+    for (final e in a.entries) {
+      if (b[e.key] != e.value) return true;
+    }
+    return false;
+  }
+
+  Future<void> _editCell(
+    int userId,
+    String username,
+    String date,
+    Map<String, dynamic>? existingDraft,
+    Map<String, dynamic>? wish,
+  ) async {
+    if (wish?['wish_type'] == 'off' && existingDraft == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Сотрудник отметил выходной — смену поставить нельзя')),
       );
@@ -188,6 +315,9 @@ class _ScheduleGridScreenState extends State<ScheduleGridScreen> {
       }
       final r = (existingDraft['role'] ?? '').toString();
       if (r.isNotEmpty) role = r;
+    } else if (wish != null) {
+      startTime = _parseTime(wish['start_time']?.toString() ?? '') ?? startTime;
+      endTime = _parseTime(wish['end_time']?.toString() ?? '') ?? endTime;
     }
 
     final result = await showDialog<_EditResult>(
@@ -207,17 +337,13 @@ class _ScheduleGridScreenState extends State<ScheduleGridScreen> {
 
     if (result.delete && existingDraft != null) {
       final id = existingDraft['id'];
-      final response = await http.delete(
-        Uri.parse('${ApiConfig.baseUrl}/draft-shifts/$id'),
-      );
+      final response = await http.delete(Uri.parse('${ApiConfig.baseUrl}/draft-shifts/$id'));
       if (response.statusCode == 200) {
         await _load();
-      } else {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Не удалось удалить смену')),
-          );
-        }
+      } else if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Не удалось удалить смену')),
+        );
       }
       return;
     }
@@ -258,13 +384,13 @@ class _ScheduleGridScreenState extends State<ScheduleGridScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: theme.scaffoldBackgroundColor,
       appBar: AppBar(
         title: const Text('Сборка графика'),
         backgroundColor: Colors.transparent,
         elevation: 0,
-        foregroundColor: AppColors.text,
       ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
@@ -273,17 +399,18 @@ class _ScheduleGridScreenState extends State<ScheduleGridScreen> {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text(_error!, style: const TextStyle(color: AppColors.error)),
+                      Text(_error!, style: TextStyle(color: theme.colorScheme.error)),
                       const SizedBox(height: 12),
                       ElevatedButton(onPressed: _load, child: const Text('Повторить')),
                     ],
                   ),
                 )
               : _period == null
-                  ? const Center(child: Text('Нет открытого периода'))
+                  ? const Center(child: Text('Нет периода'))
                   : Column(
                       children: [
                         _buildHeader(),
+                        _buildStatusBanner(),
                         _buildLegend(),
                         const Divider(height: 1),
                         Expanded(child: _buildGrid()),
@@ -294,13 +421,15 @@ class _ScheduleGridScreenState extends State<ScheduleGridScreen> {
   }
 
   Widget _buildHeader() {
-    final days = _days();
+    final days = _daysOrEmpty();
     final start = days.isNotEmpty ? days.first : null;
     final end = days.isNotEmpty ? days.last : null;
     String range = '';
     if (start != null && end != null) {
       range = '${start.day}.${start.month.toString().padLeft(2, '0')} — ${end.day}.${end.month.toString().padLeft(2, '0')}';
     }
+    final months = _monthsInPeriod();
+    final current = _visibleMonth ?? (months.isNotEmpty ? months.first : null);
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 4),
@@ -312,33 +441,37 @@ class _ScheduleGridScreenState extends State<ScheduleGridScreen> {
               children: [
                 Text(
                   _period!['title'].toString(),
-                  style: const TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.text,
-                  ),
+                  style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
                 ),
                 if (range.isNotEmpty)
-                  Text(
-                    range,
-                    style: const TextStyle(fontSize: 13, color: AppColors.textMuted),
-                  ),
+                  Text(range, style: TextStyle(fontSize: 13, color: Theme.of(context).textTheme.bodySmall?.color)),
               ],
             ),
           ),
+          if (current != null && months.isNotEmpty)
+            DropdownButton<DateTime>(
+              value: months.firstWhere(
+                (m) => m.year == current.year && m.month == current.month,
+                orElse: () => months.first,
+              ),
+              underline: const SizedBox.shrink(),
+              items: months
+                  .map((m) => DropdownMenuItem(value: m, child: Text(_monthLabel(m))))
+                  .toList(),
+              onChanged: (m) {
+                if (m != null) _jumpToMonth(m);
+              },
+            ),
+          const SizedBox(width: 8),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
             decoration: BoxDecoration(
-              color: AppColors.teal.withValues(alpha: 0.12),
+              color: AppColors.accent.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(20),
             ),
             child: Text(
-              _statusLabel(_period!['status'].toString()),
-              style: const TextStyle(
-                fontSize: 12,
-                color: AppColors.teal,
-                fontWeight: FontWeight.w700,
-              ),
+              _period!['status'] == 'published' ? 'Опубликован' : 'Черновик',
+              style: const TextStyle(fontSize: 12, color: AppColors.accent, fontWeight: FontWeight.w700),
             ),
           ),
         ],
@@ -346,38 +479,51 @@ class _ScheduleGridScreenState extends State<ScheduleGridScreen> {
     );
   }
 
-  String _statusLabel(String status) {
-    if (status == 'published') return 'Опубликован';
-    if (status == 'collecting') return 'Сбор пожеланий';
-    return 'Черновик';
+  Widget _buildStatusBanner() {
+    final dirty = _hasChanges;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final bg = dirty
+        ? (isDark ? const Color(0xFF3D3420) : const Color(0xFFFFF4E5))
+        : (isDark ? const Color(0xFF1E3A2F) : const Color(0xFFE8F5E9));
+    final fg = dirty ? AppColors.warning : AppColors.success;
+    final icon = dirty ? Icons.warning_amber_rounded : Icons.check_circle_outline;
+    final text = dirty
+        ? 'Есть изменения — сотрудники их ещё не видят'
+        : 'Всё актуально — сотрудники видят текущий график';
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        decoration: BoxDecoration(
+          color: bg,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: fg.withValues(alpha: 0.35)),
+        ),
+        child: Row(
+          children: [
+            Icon(icon, size: 18, color: fg),
+            const SizedBox(width: 8),
+            Expanded(child: Text(text, style: TextStyle(fontSize: 13, color: fg, fontWeight: FontWeight.w600))),
+          ],
+        ),
+      ),
+    );
   }
 
   Widget _buildLegend() {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
       child: Wrap(
         spacing: 16,
         runSpacing: 8,
         children: [
-          _legendItem(const Color(0xFFE8F5E9), 'Смена стоит'),
-          _legendItem(const Color(0xFFFFF3E0), 'Хочет выйти'),
-          _legendItem(const Color(0xFFF5E8E6), 'Выходной'),
-          _legendItem(const Color(0xFFF0EDE9), 'Пусто'),
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 14,
-                height: 14,
-                decoration: BoxDecoration(
-                  border: Border.all(color: AppColors.accent, width: 2),
-                  borderRadius: BorderRadius.circular(3),
-                ),
-              ),
-              const SizedBox(width: 6),
-              const Text('Сегодня', style: TextStyle(fontSize: 12, color: AppColors.textMuted)),
-            ],
-          ),
+          _legendItem(isDark ? const Color(0xFF1E3A2F) : const Color(0xFFE8F5E9), 'Смена стоит'),
+          _legendItem(isDark ? const Color(0xFF3D3420) : const Color(0xFFFFF3E0), 'Пожелание (с временем)'),
+          _legendItem(isDark ? const Color(0xFF3D2A28) : const Color(0xFFF5E8E6), 'Выходной'),
+          _legendItem(isDark ? const Color(0xFF2A2725) : const Color(0xFFF0EDE9), 'Пусто'),
         ],
       ),
     );
@@ -393,17 +539,17 @@ class _ScheduleGridScreenState extends State<ScheduleGridScreen> {
           decoration: BoxDecoration(
             color: color,
             borderRadius: BorderRadius.circular(3),
-            border: Border.all(color: AppColors.line),
+            border: Border.all(color: Theme.of(context).dividerColor),
           ),
         ),
         const SizedBox(width: 6),
-        Text(label, style: const TextStyle(fontSize: 12, color: AppColors.textMuted)),
+        Text(label, style: TextStyle(fontSize: 12, color: Theme.of(context).textTheme.bodySmall?.color)),
       ],
     );
   }
 
   Widget _buildGrid() {
-    final days = _days();
+    final days = _daysOrEmpty();
     if (days.isEmpty || _employees.isEmpty) {
       return const Center(child: Text('Нет данных для отображения'));
     }
@@ -411,7 +557,6 @@ class _ScheduleGridScreenState extends State<ScheduleGridScreen> {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Fixed names column
         SizedBox(
           width: _nameColumnWidth,
           child: Column(
@@ -420,19 +565,15 @@ class _ScheduleGridScreenState extends State<ScheduleGridScreen> {
               Expanded(
                 child: SingleChildScrollView(
                   controller: _namesVerticalController,
-                  child: Column(
-                    children: _employees.map((emp) => _buildNameCell(emp)).toList(),
-                  ),
+                  child: Column(children: _employees.map(_buildNameCell).toList()),
                 ),
               ),
             ],
           ),
         ),
-        // Scrollable days
         Expanded(
           child: Column(
             children: [
-              // Header row (synced horizontally)
               SingleChildScrollView(
                 controller: _headerController,
                 scrollDirection: Axis.horizontal,
@@ -440,12 +581,17 @@ class _ScheduleGridScreenState extends State<ScheduleGridScreen> {
                 child: _buildDaysHeader(days),
               ),
               Expanded(
-                child: SingleChildScrollView(
+                child: Scrollbar(
                   controller: _bodyHorizontalController,
-                  scrollDirection: Axis.horizontal,
+                  thumbVisibility: true,
+                  trackVisibility: true,
                   child: SingleChildScrollView(
-                    controller: _bodyVerticalController,
-                    child: _buildDaysBody(days),
+                    controller: _bodyHorizontalController,
+                    scrollDirection: Axis.horizontal,
+                    child: SingleChildScrollView(
+                      controller: _bodyVerticalController,
+                      child: _buildDaysBody(days),
+                    ),
                   ),
                 ),
               ),
@@ -457,53 +603,46 @@ class _ScheduleGridScreenState extends State<ScheduleGridScreen> {
   }
 
   Widget _buildNameHeader() {
+    final theme = Theme.of(context);
     return Container(
       height: 56,
       alignment: Alignment.centerLeft,
       padding: const EdgeInsets.symmetric(horizontal: 12),
-      decoration: const BoxDecoration(
-        color: Color(0xFFF5F0EB),
-        border: Border(bottom: BorderSide(color: AppColors.line)),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surface,
+        border: Border(bottom: BorderSide(color: theme.dividerColor)),
       ),
-      child: const Text(
-        'Сотрудник',
-        style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
-      ),
+      child: const Text('Сотрудник', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
     );
   }
 
   Widget _buildNameCell(Map<String, dynamic> emp) {
     final name = (emp['username'] ?? '').toString();
-    final role = (emp['employee_role'] ?? emp['role'] ?? '').toString();
+    final role = (emp['employee_role'] ?? '').toString();
+    final theme = Theme.of(context);
     return Container(
       height: 64,
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      decoration: const BoxDecoration(
-        border: Border(bottom: BorderSide(color: AppColors.line, width: 0.5)),
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: theme.dividerColor, width: 0.5)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Text(
-            name,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
-          ),
+          Text(name, maxLines: 1, overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
           if (role.isNotEmpty)
-            Text(
-              role,
-              style: const TextStyle(fontSize: 11, color: AppColors.textMuted),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
+            Text(role, style: TextStyle(fontSize: 11, color: theme.textTheme.bodySmall?.color),
+                maxLines: 1, overflow: TextOverflow.ellipsis),
         ],
       ),
     );
   }
 
   Widget _buildDaysHeader(List<DateTime> days) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
     return Row(
       children: days.map((day) {
         final weekend = _isWeekend(day);
@@ -514,34 +653,30 @@ class _ScheduleGridScreenState extends State<ScheduleGridScreen> {
           alignment: Alignment.center,
           decoration: BoxDecoration(
             color: today
-                ? AppColors.accent.withValues(alpha: 0.12)
+                ? AppColors.accent.withValues(alpha: isDark ? 0.22 : 0.14)
                 : weekend
-                    ? const Color(0xFFF8F4F0)
-                    : const Color(0xFFF5F0EB),
+                    ? (isDark ? const Color(0xFF2A2522) : const Color(0xFFF0EBE6))
+                    : theme.colorScheme.surface,
             border: Border(
-              bottom: BorderSide(color: today ? AppColors.accent : AppColors.line),
-              right: const BorderSide(color: AppColors.line, width: 0.5),
+              bottom: BorderSide(color: today ? AppColors.accent : theme.dividerColor),
+              right: BorderSide(color: theme.dividerColor, width: 0.5),
             ),
           ),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Text(
-                '${day.day}',
-                style: TextStyle(
-                  fontWeight: FontWeight.w800,
-                  fontSize: 15,
-                  color: today ? AppColors.accent : AppColors.text,
-                ),
-              ),
-              Text(
-                _weekdays[day.weekday - 1],
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                  color: weekend ? AppColors.accent : AppColors.textMuted,
-                ),
-              ),
+              Text('${day.day}',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w800,
+                    fontSize: 15,
+                    color: today ? AppColors.accent : null,
+                  )),
+              Text(_weekdays[day.weekday - 1],
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    color: weekend ? AppColors.accent : theme.textTheme.bodySmall?.color,
+                  )),
             ],
           ),
         );
@@ -557,15 +692,13 @@ class _ScheduleGridScreenState extends State<ScheduleGridScreen> {
         return Row(
           children: days.map((day) {
             final date = _dateKey(day);
-            final wish = _wishFor(userId, date);
-            final draft = _draftFor(userId, date);
             return _buildCell(
               day: day,
               userId: userId,
               name: name,
               date: date,
-              wish: wish,
-              draft: draft,
+              wish: _wishFor(userId, date),
+              draft: _draftFor(userId, date),
             );
           }).toList(),
         );
@@ -581,19 +714,21 @@ class _ScheduleGridScreenState extends State<ScheduleGridScreen> {
     required Map<String, dynamic>? wish,
     required Map<String, dynamic>? draft,
   }) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
     final weekend = _isWeekend(day);
     final isOff = wish?['wish_type'] == 'off';
-    final isWant = wish?['wish_type'] == 'want';
+    final isWish = wish != null && !isOff && draft == null;
 
     Color bg = Colors.transparent;
     if (draft != null) {
-      bg = const Color(0xFFE8F5E9);
-    } else if (isWant) {
-      bg = const Color(0xFFFFF3E0);
+      bg = isDark ? const Color(0xFF1E3A2F) : const Color(0xFFE8F5E9);
+    } else if (isWish) {
+      bg = isDark ? const Color(0xFF3D3420) : const Color(0xFFFFF3E0);
     } else if (isOff) {
-      bg = const Color(0xFFF5E8E6);
+      bg = isDark ? const Color(0xFF3D2A28) : const Color(0xFFF5E8E6);
     } else if (weekend) {
-      bg = const Color(0xFFFAF7F5);
+      bg = isDark ? const Color(0xFF221F1D) : const Color(0xFFF7F4F1);
     }
 
     Widget content;
@@ -604,36 +739,45 @@ class _ScheduleGridScreenState extends State<ScheduleGridScreen> {
       content = Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Text(
-            time.replaceAll(' ', ''),
-            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, height: 1.1),
-            textAlign: TextAlign.center,
-          ),
+          Text(time.replaceAll(' ', ''),
+              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, height: 1.1),
+              textAlign: TextAlign.center),
           if (shortRole.isNotEmpty)
-            Text(
-              shortRole,
-              style: const TextStyle(fontSize: 10, color: AppColors.success, fontWeight: FontWeight.w600),
-            ),
+            Text(shortRole, style: const TextStyle(fontSize: 10, color: AppColors.success, fontWeight: FontWeight.w600)),
         ],
       );
     } else if (isOff) {
       content = const Icon(Icons.block, size: 16, color: AppColors.error);
-    } else if (isWant) {
-      content = const Icon(Icons.check_circle_outline, size: 18, color: AppColors.warning);
+    } else if (isWish) {
+      final st = wish['start_time']?.toString();
+      final et = wish['end_time']?.toString();
+      final hasTime = st != null && et != null && st.isNotEmpty && et.isNotEmpty && st != 'null';
+      content = Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          if (hasTime)
+            Text('$st\n$et',
+                style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, height: 1.1, color: AppColors.warning),
+                textAlign: TextAlign.center)
+          else
+            Text(wish['wish_type'] == 'can' ? 'Могу' : 'Хочу',
+                style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.warning)),
+        ],
+      );
     } else {
-      content = const Text('·', style: TextStyle(color: AppColors.textHint, fontSize: 16));
+      content = Text('·', style: TextStyle(color: theme.textTheme.bodySmall?.color, fontSize: 16));
     }
 
     return InkWell(
-      onTap: () => _editCell(userId, name, date, draft),
+      onTap: () => _editCell(userId, name, date, draft, wish),
       child: Container(
         width: _dayColumnWidth,
         height: 64,
         decoration: BoxDecoration(
           color: bg,
           border: Border(
-            right: const BorderSide(color: AppColors.line, width: 0.5),
-            bottom: const BorderSide(color: AppColors.line, width: 0.5),
+            right: BorderSide(color: theme.dividerColor, width: 0.5),
+            bottom: BorderSide(color: theme.dividerColor, width: 0.5),
           ),
         ),
         alignment: Alignment.center,
@@ -643,26 +787,24 @@ class _ScheduleGridScreenState extends State<ScheduleGridScreen> {
   }
 
   Widget _buildBottomButtons() {
-    final status = _period!['status'].toString();
-    final published = status == 'published';
+    if (!_hasChanges) return const SizedBox.shrink();
 
+    final published = _period!['status'] == 'published';
     return Padding(
       padding: const EdgeInsets.all(16),
       child: SizedBox(
         width: double.infinity,
         child: ElevatedButton.icon(
           icon: Icon(published ? Icons.refresh : Icons.publish),
-          label: Text(published
-              ? 'Обновить график у сотрудников'
-              : 'Опубликовать график'),
+          label: Text(published ? 'Обновить график у сотрудников' : 'Опубликовать график'),
           onPressed: () async {
             final confirmed = await showDialog<bool>(
               context: context,
               builder: (ctx) => AlertDialog(
                 title: Text(published ? 'Обновить смены?' : 'Опубликовать график?'),
                 content: const Text(
-                  'Текущие черновики станут сменами. '
-                  'Сотрудники увидят их в своём календаре после обновления.',
+                  'Черновики и принятые пожелания станут сменами. '
+                  'Сотрудники увидят их после обновления календаря.',
                 ),
                 actions: [
                   TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Отмена')),
@@ -694,22 +836,13 @@ class _ScheduleGridScreenState extends State<ScheduleGridScreen> {
   }
 }
 
-// ---------------------------------------------------------------------------
-// Dialog
-// ---------------------------------------------------------------------------
-
 class _EditResult {
   final TimeOfDay start;
   final TimeOfDay end;
   final String role;
   final bool delete;
 
-  _EditResult({
-    required this.start,
-    required this.end,
-    required this.role,
-    this.delete = false,
-  });
+  _EditResult({required this.start, required this.end, required this.role, this.delete = false});
 }
 
 class _ShiftEditDialog extends StatefulWidget {
@@ -760,13 +893,7 @@ class _ShiftEditDialogState extends State<_ShiftEditDialog> {
       },
     );
     if (picked != null) {
-      setState(() {
-        if (isStart) {
-          _start = picked;
-        } else {
-          _end = picked;
-        }
-      });
+      setState(() => isStart ? _start = picked : _end = picked);
     }
   }
 
@@ -781,11 +908,14 @@ class _ShiftEditDialogState extends State<_ShiftEditDialog> {
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(widget.username, style: const TextStyle(fontSize: 18)),
-          Text(widget.date, style: const TextStyle(fontSize: 14, color: AppColors.textMuted, fontWeight: FontWeight.normal)),
-          if (widget.wishType == 'want')
-            const Padding(
-              padding: EdgeInsets.only(top: 6),
-              child: Text('Хочет выйти', style: TextStyle(fontSize: 12, color: AppColors.warning)),
+          Text(widget.date, style: TextStyle(fontSize: 14, color: Theme.of(context).textTheme.bodySmall?.color, fontWeight: FontWeight.normal)),
+          if (widget.wishType == 'want' || widget.wishType == 'can')
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text(
+                widget.wishType == 'can' ? 'Могу выйти' : 'Хочет выйти',
+                style: const TextStyle(fontSize: 12, color: AppColors.warning),
+              ),
             ),
         ],
       ),
@@ -794,19 +924,9 @@ class _ShiftEditDialogState extends State<_ShiftEditDialog> {
         children: [
           Row(
             children: [
-              Expanded(
-                child: OutlinedButton(
-                  onPressed: () => _pick(true),
-                  child: Text('Начало  ${_fmt(_start)}'),
-                ),
-              ),
+              Expanded(child: OutlinedButton(onPressed: () => _pick(true), child: Text('Начало  ${_fmt(_start)}'))),
               const SizedBox(width: 8),
-              Expanded(
-                child: OutlinedButton(
-                  onPressed: () => _pick(false),
-                  child: Text('Конец  ${_fmt(_end)}'),
-                ),
-              ),
+              Expanded(child: OutlinedButton(onPressed: () => _pick(false), child: Text('Конец  ${_fmt(_end)}'))),
             ],
           ),
           const SizedBox(height: 16),
@@ -826,21 +946,12 @@ class _ShiftEditDialogState extends State<_ShiftEditDialog> {
       actions: [
         if (widget.hasExisting)
           TextButton(
-            onPressed: () => Navigator.pop(
-              context,
-              _EditResult(start: _start, end: _end, role: _role, delete: true),
-            ),
+            onPressed: () => Navigator.pop(context, _EditResult(start: _start, end: _end, role: _role, delete: true)),
             child: const Text('Удалить', style: TextStyle(color: AppColors.error)),
           ),
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: const Text('Отмена'),
-        ),
+        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Отмена')),
         ElevatedButton(
-          onPressed: () => Navigator.pop(
-            context,
-            _EditResult(start: _start, end: _end, role: _role),
-          ),
+          onPressed: () => Navigator.pop(context, _EditResult(start: _start, end: _end, role: _role)),
           child: const Text('Поставить'),
         ),
       ],

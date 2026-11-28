@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:flutter_application_1/screens/admin/admin_shell.dart';
+import 'package:flutter_application_1/theme/app_theme.dart';
 
 void main() {
   runApp(const AdminApp());
@@ -15,6 +16,9 @@ class AdminApp extends StatelessWidget {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       title: 'Контакт Бар — панель',
+      theme: AppTheme.light,
+      darkTheme: AppTheme.dark,
+      themeMode: ThemeMode.system,
       home: const AdminLoginScreen(),
     );
   }

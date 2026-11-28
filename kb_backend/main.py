@@ -728,14 +728,33 @@ def publish_period(period_id: int):
             (start_date, end_date),
         )
 
+        # Drafts override wishes. Wishes without a draft are published as-is
+        # (so the manager does not have to click every accepted wish).
         cur.execute(
             """
             INSERT INTO shifts (user_id, shift_date, start_time, end_time, role)
-            SELECT user_id, shift_date, start_time, end_time, role
-            FROM draft_shifts
-            WHERE period_id = %s
+            SELECT user_id, shift_date, start_time, end_time, role FROM (
+                SELECT d.user_id, d.shift_date, d.start_time, d.end_time, d.role
+                FROM draft_shifts d
+                WHERE d.period_id = %s
+                UNION ALL
+                SELECT w.user_id, w.wish_date, w.start_time, w.end_time,
+                       COALESCE(NULLIF(u.employee_role, ''), 'Официант')
+                FROM shift_wishes w
+                JOIN users u ON u.id = w.user_id
+                WHERE w.period_id = %s
+                  AND w.wish_type != 'off'
+                  AND w.start_time IS NOT NULL
+                  AND w.end_time IS NOT NULL
+                  AND NOT EXISTS (
+                    SELECT 1 FROM draft_shifts d
+                    WHERE d.period_id = w.period_id
+                      AND d.user_id = w.user_id
+                      AND d.shift_date = w.wish_date
+                  )
+            ) AS src
             """,
-            (period_id,),
+            (period_id, period_id),
         )
 
         cur.execute(
