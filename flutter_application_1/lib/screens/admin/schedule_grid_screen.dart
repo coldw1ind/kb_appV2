@@ -88,15 +88,6 @@ class _ScheduleGridScreenState extends State<ScheduleGridScreen> {
   String _dateKey(DateTime day) =>
       '${day.year.toString().padLeft(4, '0')}-${day.month.toString().padLeft(2, '0')}-${day.day.toString().padLeft(2, '0')}';
 
-  String _formatDateHuman(DateTime day) {
-    const months = [
-      'янв', 'фев', 'мар', 'апр', 'мая', 'июн',
-      'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'
-    ];
-    const weekdays = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
-    return '${weekdays[day.weekday - 1]}, ${day.day} ${months[day.month - 1]}';
-  }
-
   Map<String, dynamic>? _wishFor(int userId, String date) {
     for (final wish in _wishes) {
       if (wish['user_id'] == userId && wish['wish_date'].toString() == date) {
@@ -205,7 +196,7 @@ class _ScheduleGridScreenState extends State<ScheduleGridScreen> {
                   : Column(
                       children: [
                         _buildHeader(),
-                        Expanded(child: _buildDateList()),
+                        Expanded(child: _buildTable()), // ← Заменено на таблицу
                         _buildBottomButtons(),
                       ],
                     ),
@@ -238,131 +229,63 @@ class _ScheduleGridScreenState extends State<ScheduleGridScreen> {
     );
   }
 
-  // ↓↓↓ ЗАМЕНЕНО НА СПИСОК МЕСЯЦЕВ С СЕТКАМИ ДНЕЙ ↓↓↓
-  Widget _buildDateList() {
+  // ↓↓↓ НОВЫЙ МЕТОД: ТАБЛИЦА СОТРУДНИКОВ И ДНЕЙ ↓↓↓
+  Widget _buildTable() {
     final days = _days();
-    if (days.isEmpty) return const SizedBox.shrink();
-
-    final byMonth = <String, List<DateTime>>{};
-    for (final day in days) {
-      final key = '${day.year}-${day.month}';
-      byMonth.putIfAbsent(key, () => []).add(day);
+    if (days.isEmpty || _employees.isEmpty) {
+      return const Center(child: Text('Нет данных'));
     }
 
-    const weekdays = ['', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб', 'вс'];
-    const months = ['', 'Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'];
-
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: byMonth.entries.map((entry) {
-        final monthDays = entry.value;
-        final first = monthDays.first;
-        final leading = first.weekday - 1;
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(4, 12, 4, 8),
-              child: Text(
-                '${months[first.month]} ${first.year}',
-                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
-              ),
-            ),
-            GridView.builder(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 7,
-                mainAxisSpacing: 8,
-                crossAxisSpacing: 8,
-                childAspectRatio: 0.9,
-              ),
-              itemCount: leading + monthDays.length,
-              itemBuilder: (context, index) {
-                if (index < leading) return const SizedBox.shrink();
-                final day = monthDays[index - leading];
-                final date = _dateKey(day);
-                final count = _wishes.where((w) => w['wish_date'].toString().startsWith(date)).length;
-                return InkWell(
-                  onTap: () => _openDay(day, date),
-                  child: Container(
-                    padding: const EdgeInsets.all(6),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(weekdays[day.weekday], style: const TextStyle(fontSize: 11, color: Colors.grey)),
-                        const Spacer(),
-                        Text('${day.day}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-                        Text(count == 0 ? 'пусто' : '$count чел.', style: const TextStyle(fontSize: 11)),
-                      ],
-                    ),
-                  ),
-                );
-              },
-            ),
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: SingleChildScrollView(
+        child: DataTable(
+          headingRowHeight: 40,
+          dataRowMinHeight: 48,
+          dataRowMaxHeight: 56,
+          columns: [
+            const DataColumn(label: Text('Сотрудник')),
+            ...days.map((d) => DataColumn(
+                  label: Text('${d.day}', style: const TextStyle(fontSize: 12)),
+                )),
           ],
-        );
-      }).toList(),
-    );
-  }
-
-  // _openDay оставлен без изменений
-  void _openDay(DateTime day, String date) {
-    showDialog(
-      context: context,
-      builder: (_) => AlertDialog(
-        title: Text(_formatDateHuman(day)),
-        content: SizedBox(
-          width: 360,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: _employees.map((emp) {
-              final userId = emp['id'] as int;
-              final username = emp['username'].toString();
-              final wish = _wishFor(userId, date);
-              final draft = _draftFor(userId, date);
-              final wishType = wish?['wish_type'];
-
-              Color wishColor = Colors.grey;
-              String wishText = 'Нет пожеланий';
-              if (wishType == 'want') { wishColor = Colors.orange; wishText = 'Хочет'; }
-              else if (wishType == 'can') { wishColor = Colors.green; wishText = 'Может'; }
-              else if (wishType == 'off') { wishColor = Colors.red; wishText = 'Не может'; }
-
-              final canEdit = _period!['status'] == 'manager_review' || _period!['status'] == 'director_review';
-
-              return ListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text(username),
-                subtitle: Row(
-                  children: [
-                    Container(width: 8, height: 8, decoration: BoxDecoration(color: wishColor, shape: BoxShape.circle)),
-                    const SizedBox(width: 6),
-                    Text(wishText, style: TextStyle(color: wishColor, fontSize: 13)),
-                  ],
-                ),
-                trailing: draft != null 
-                    ? Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                        decoration: BoxDecoration(color: const Color(0xFFD1FAE5), borderRadius: BorderRadius.circular(8)),
-                        child: Text('${draft['time']}', style: const TextStyle(color: Color(0xFF047857), fontSize: 12)),
-                      )
-                    : (canEdit && wishType != 'off' 
-                        ? TextButton(
-                            onPressed: () {
-                              Navigator.pop(context);
-                              _editCell(userId, username, date);
-                            },
-                            child: const Text('В смену'),
-                          )
-                        : const SizedBox.shrink()),
-              );
-            }).toList(),
-          ),
+          rows: _employees.map((emp) {
+            final userId = emp['id'] as int;
+            final name = emp['username'].toString();
+            return DataRow(
+              cells: [
+                DataCell(Text(name, style: const TextStyle(fontWeight: FontWeight.w600))),
+                ...days.map((day) {
+                  final date = _dateKey(day);
+                  final wish = _wishFor(userId, date);
+                  final draft = _draftFor(userId, date);
+                  final text = draft != null
+                      ? draft['time'].toString()
+                      : wish == null
+                          ? ''
+                          : wish['wish_type'] == 'want'
+                              ? '✓'
+                              : wish['wish_type'] == 'off'
+                                  ? '✕'
+                                  : '·';
+                  return DataCell(
+                    InkWell(
+                      onTap: () => _editCell(userId, name, date),
+                      child: Container(
+                        alignment: Alignment.center,
+                        color: draft != null
+                            ? const Color(0xFFE8F5E9)
+                            : wish?['wish_type'] == 'want'
+                                ? const Color(0xFFFFF3E0)
+                                : null,
+                        child: Text(text, style: const TextStyle(fontSize: 12)),
+                      ),
+                    ),
+                  );
+                }),
+              ],
+            );
+          }).toList(),
         ),
       ),
     );
