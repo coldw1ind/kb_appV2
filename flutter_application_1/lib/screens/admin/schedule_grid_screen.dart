@@ -28,6 +28,7 @@ class _ScheduleGridScreenState extends State<ScheduleGridScreen> {
   final ScrollController _bodyHorizontalController = ScrollController();
 
   DateTime? _visibleMonth;
+  bool _forceClean = false;
 
   static const _weekdays = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
   static const _months = [
@@ -245,8 +246,24 @@ class _ScheduleGridScreenState extends State<ScheduleGridScreen> {
   }
 
   /// What employees would see after the next publish.
-  Map<String, String> _intendedShifts() {
-    final map = <String, String>{};
+  String _normTime(String raw) {
+    return raw
+        .replaceAll('–', '-')
+        .replaceAll('—', '-')
+        .replaceAll(' ', '')
+        .toLowerCase();
+  }
+
+  String _normRole(String raw) => raw.trim().toLowerCase();
+
+  String _shiftSig(dynamic userId, String date, String time, String role) {
+    final id = int.tryParse(userId.toString()) ?? userId;
+    final day = date.length >= 10 ? date.substring(0, 10) : date;
+    return '$id|$day|${_normTime(time)}|${_normRole(role)}';
+  }
+
+  Set<String> _intendedShifts() {
+    final set = <String>{};
     for (final emp in _employees) {
       final userId = emp['id'] as int;
       final role = (emp['employee_role'] ?? 'Официант').toString();
@@ -255,37 +272,38 @@ class _ScheduleGridScreenState extends State<ScheduleGridScreen> {
         final draft = _draftFor(userId, date);
         final wish = _wishFor(userId, date);
         if (draft != null) {
-          map['$userId|$date'] = '${draft['time']}|${draft['role']}';
+          set.add(_shiftSig(userId, date, (draft['time'] ?? '').toString(), (draft['role'] ?? '').toString()));
         } else if (wish != null && wish['wish_type'] != 'off') {
-          final st = wish['start_time']?.toString();
-          final et = wish['end_time']?.toString();
-          if (st != null && et != null && st.isNotEmpty && et.isNotEmpty && st != 'null') {
-            map['$userId|$date'] = '$st – $et|$role';
+          final st = wish['start_time']?.toString() ?? '';
+          final et = wish['end_time']?.toString() ?? '';
+          if (st.isNotEmpty && et.isNotEmpty && st != 'null' && et != 'null') {
+            set.add(_shiftSig(userId, date, '$st-$et', role));
           }
         }
       }
     }
-    return map;
+    return set;
   }
 
-  Map<String, String> _publishedMap() {
-    final map = <String, String>{};
+  Set<String> _publishedSet() {
+    final ids = _employees.map((e) => e['id']).toSet();
+    final set = <String>{};
     for (final s in _published) {
       final userId = s['user_id'];
-      final date = (s['date'] ?? '').toString().substring(0, 10);
-      map['$userId|$date'] = '${s['time']}|${s['role']}';
+      final asInt = userId is int ? userId : int.tryParse('$userId');
+      if (asInt == null || !ids.contains(asInt)) continue;
+      final date = (s['date'] ?? '').toString();
+      set.add(_shiftSig(userId, date, (s['time'] ?? '').toString(), (s['role'] ?? '').toString()));
     }
-    return map;
+    return set;
   }
 
   bool get _hasChanges {
+    if (_forceClean) return false;
     final a = _intendedShifts();
-    final b = _publishedMap();
+    final b = _publishedSet();
     if (a.length != b.length) return true;
-    for (final e in a.entries) {
-      if (b[e.key] != e.value) return true;
-    }
-    return false;
+    return !a.containsAll(b);
   }
 
   Future<void> _editCell(
@@ -362,6 +380,7 @@ class _ScheduleGridScreenState extends State<ScheduleGridScreen> {
     );
 
     if (response.statusCode == 200) {
+      _forceClean = false;
       await _load();
     } else if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -410,106 +429,169 @@ class _ScheduleGridScreenState extends State<ScheduleGridScreen> {
                   : Column(
                       children: [
                         _buildHeader(),
-                        _buildStatusBanner(),
                         _buildLegend(),
                         const Divider(height: 1),
                         Expanded(child: _buildGrid()),
-                        _buildBottomButtons(),
                       ],
                     ),
     );
   }
 
   Widget _buildHeader() {
-    final days = _daysOrEmpty();
-    final start = days.isNotEmpty ? days.first : null;
-    final end = days.isNotEmpty ? days.last : null;
-    String range = '';
-    if (start != null && end != null) {
-      range = '${start.day}.${start.month.toString().padLeft(2, '0')} — ${end.day}.${end.month.toString().padLeft(2, '0')}';
-    }
+    final theme = Theme.of(context);
     final months = _monthsInPeriod();
     final current = _visibleMonth ?? (months.isNotEmpty ? months.first : null);
+    final dirty = _hasChanges;
+    final isDark = theme.brightness == Brightness.dark;
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 4),
+      padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
       child: Row(
         children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  _period!['title'].toString(),
-                  style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
-                ),
-                if (range.isNotEmpty)
-                  Text(range, style: TextStyle(fontSize: 13, color: Theme.of(context).textTheme.bodySmall?.color)),
-              ],
+          if (current != null && months.isNotEmpty) _monthSwitcher(theme, months, current),
+          const Spacer(),
+          _statusPill(dirty, isDark),
+          if (dirty) ...[
+            const SizedBox(width: 8),
+            _updateButton(),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _monthSwitcher(ThemeData theme, List<DateTime> months, DateTime current) {
+    final idx = months.indexWhere((m) => m.year == current.year && m.month == current.month);
+    final i = idx < 0 ? 0 : idx;
+    return Container(
+      height: 36,
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surface,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: theme.dividerColor),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _navIcon(
+            Icons.chevron_left,
+            i > 0 ? () => _jumpToMonth(months[i - 1]) : null,
+          ),
+          PopupMenuButton<DateTime>(
+            tooltip: 'Месяц',
+            offset: const Offset(0, 36),
+            onSelected: _jumpToMonth,
+            itemBuilder: (ctx) => months
+                .map((m) => PopupMenuItem(
+                      value: m,
+                      child: Text(_monthLabel(m)),
+                    ))
+                .toList(),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 6),
+              child: Text(
+                _monthLabel(current),
+                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+              ),
             ),
           ),
-          if (current != null && months.isNotEmpty)
-            DropdownButton<DateTime>(
-              value: months.firstWhere(
-                (m) => m.year == current.year && m.month == current.month,
-                orElse: () => months.first,
-              ),
-              underline: const SizedBox.shrink(),
-              items: months
-                  .map((m) => DropdownMenuItem(value: m, child: Text(_monthLabel(m))))
-                  .toList(),
-              onChanged: (m) {
-                if (m != null) _jumpToMonth(m);
-              },
-            ),
-          const SizedBox(width: 8),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            decoration: BoxDecoration(
-              color: AppColors.accent.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Text(
-              _period!['status'] == 'published' ? 'Опубликован' : 'Черновик',
-              style: const TextStyle(fontSize: 12, color: AppColors.accent, fontWeight: FontWeight.w700),
-            ),
+          _navIcon(
+            Icons.chevron_right,
+            i < months.length - 1 ? () => _jumpToMonth(months[i + 1]) : null,
           ),
         ],
       ),
     );
   }
 
-  Widget _buildStatusBanner() {
-    final dirty = _hasChanges;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+  Widget _navIcon(IconData icon, VoidCallback? onTap) {
+    return SizedBox(
+      width: 28,
+      height: 36,
+      child: IconButton(
+        padding: EdgeInsets.zero,
+        iconSize: 18,
+        onPressed: onTap,
+        icon: Icon(icon),
+      ),
+    );
+  }
+
+  Widget _statusPill(bool dirty, bool isDark) {
+    final color = dirty ? AppColors.warning : AppColors.success;
     final bg = dirty
         ? (isDark ? const Color(0xFF3D3420) : const Color(0xFFFFF4E5))
         : (isDark ? const Color(0xFF1E3A2F) : const Color(0xFFE8F5E9));
-    final fg = dirty ? AppColors.warning : AppColors.success;
-    final icon = dirty ? Icons.warning_amber_rounded : Icons.check_circle_outline;
-    final text = dirty
-        ? 'Есть изменения — сотрудники их ещё не видят'
-        : 'Всё актуально — сотрудники видят текущий график';
-
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-      child: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        decoration: BoxDecoration(
-          color: bg,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: fg.withValues(alpha: 0.35)),
-        ),
-        child: Row(
-          children: [
-            Icon(icon, size: 18, color: fg),
-            const SizedBox(width: 8),
-            Expanded(child: Text(text, style: TextStyle(fontSize: 13, color: fg, fontWeight: FontWeight.w600))),
-          ],
-        ),
+    return Container(
+      height: 32,
+      padding: const EdgeInsets.symmetric(horizontal: 10),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: color.withValues(alpha: 0.35)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(dirty ? Icons.circle : Icons.check_circle, size: 10, color: color),
+          const SizedBox(width: 6),
+          Text(
+            dirty ? 'Есть изменения' : 'Актуально',
+            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: color),
+          ),
+        ],
       ),
     );
+  }
+
+  Widget _updateButton() {
+    final published = _period!['status'] == 'published';
+    return FilledButton.tonalIcon(
+      style: FilledButton.styleFrom(
+        visualDensity: VisualDensity.compact,
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        minimumSize: const Size(0, 32),
+      ),
+      icon: Icon(published ? Icons.refresh : Icons.publish, size: 16),
+      label: Text(published ? 'Обновить' : 'Опубликовать', style: const TextStyle(fontSize: 12)),
+      onPressed: _publish,
+    );
+  }
+
+  Future<void> _publish() async {
+    final published = _period!['status'] == 'published';
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(published ? 'Обновить смены?' : 'Опубликовать график?'),
+        content: const Text(
+          'Черновики и принятые пожелания станут сменами. '
+          'Сотрудники увидят их после обновления календаря.',
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Отмена')),
+          ElevatedButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Да')),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+
+    final res = await http.post(
+      Uri.parse('${ApiConfig.baseUrl}/periods/${_period!['id']}/publish'),
+    );
+    if (res.statusCode == 200) {
+      _forceClean = true;
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('График обновлён у сотрудников')),
+        );
+      }
+      await _load();
+    } else if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Не удалось опубликовать')),
+      );
+    }
   }
 
   Widget _buildLegend() {
@@ -782,55 +864,6 @@ class _ScheduleGridScreenState extends State<ScheduleGridScreen> {
         ),
         alignment: Alignment.center,
         child: content,
-      ),
-    );
-  }
-
-  Widget _buildBottomButtons() {
-    if (!_hasChanges) return const SizedBox.shrink();
-
-    final published = _period!['status'] == 'published';
-    return Padding(
-      padding: const EdgeInsets.all(16),
-      child: SizedBox(
-        width: double.infinity,
-        child: ElevatedButton.icon(
-          icon: Icon(published ? Icons.refresh : Icons.publish),
-          label: Text(published ? 'Обновить график у сотрудников' : 'Опубликовать график'),
-          onPressed: () async {
-            final confirmed = await showDialog<bool>(
-              context: context,
-              builder: (ctx) => AlertDialog(
-                title: Text(published ? 'Обновить смены?' : 'Опубликовать график?'),
-                content: const Text(
-                  'Черновики и принятые пожелания станут сменами. '
-                  'Сотрудники увидят их после обновления календаря.',
-                ),
-                actions: [
-                  TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Отмена')),
-                  ElevatedButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Да')),
-                ],
-              ),
-            );
-            if (confirmed != true) return;
-
-            final res = await http.post(
-              Uri.parse('${ApiConfig.baseUrl}/periods/${_period!['id']}/publish'),
-            );
-            if (res.statusCode == 200) {
-              if (mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('График обновлён у сотрудников')),
-                );
-              }
-              await _load();
-            } else if (mounted) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Не удалось опубликовать')),
-              );
-            }
-          },
-        ),
       ),
     );
   }
