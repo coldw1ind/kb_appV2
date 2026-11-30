@@ -873,7 +873,7 @@ def get_test(test_id: int):
             raise HTTPException(status_code=404, detail="Тест не найден")
 
         cur.execute(
-            "SELECT id, question, options FROM test_questions WHERE test_id = %s ORDER BY id",
+            "SELECT id, question, options, correct_index FROM test_questions WHERE test_id = %s ORDER BY id",
             (test_id,),
         )
         questions = []
@@ -886,6 +886,7 @@ def get_test(test_id: int):
                     "id": row["id"],
                     "question": row["question"],
                     "options": opts,
+                    "correct_index": row.get("correct_index", 0),
                 })
             else:
                 opts = row[2]
@@ -895,6 +896,7 @@ def get_test(test_id: int):
                     "id": row[0],
                     "question": row[1],
                     "options": opts,
+                    "correct_index": row[3] if len(row) > 3 else 0,
                 })
 
         test_id_val = test["id"] if isinstance(test, dict) else test[0]
@@ -953,6 +955,78 @@ def delete_wish(wish_id: int):
     cur = conn.cursor()
     try:
         cur.execute("DELETE FROM shift_wishes WHERE id = %s", (wish_id,))
+        conn.commit()
+        return {"ok": True}
+    finally:
+        cur.close()
+        conn.close()
+
+@app.put("/sections/{section_id}")
+def update_section(section_id: int, data: SectionData):
+    conn = get_connection()
+    cur = conn.cursor()
+    try:
+        cur.execute(
+            "UPDATE learning_sections SET title = %s, role = %s WHERE id = %s",
+            (data.title, data.role, section_id),
+        )
+        if cur.rowcount == 0:
+            raise HTTPException(status_code=404, detail="Раздел не найден")
+        conn.commit()
+        return {"ok": True}
+    finally:
+        cur.close()
+        conn.close()
+
+
+@app.delete("/sections/{section_id}")
+def delete_section(section_id: int):
+    conn = get_connection()
+    cur = conn.cursor()
+    try:
+        cur.execute("SELECT id FROM tests WHERE section_id = %s", (section_id,))
+        test_ids = [r["id"] if isinstance(r, dict) else r[0] for r in cur.fetchall()]
+        for tid in test_ids:
+            cur.execute("DELETE FROM test_questions WHERE test_id = %s", (tid,))
+        cur.execute("DELETE FROM tests WHERE section_id = %s", (section_id,))
+        cur.execute("DELETE FROM learning_sections WHERE id = %s", (section_id,))
+        conn.commit()
+        return {"ok": True}
+    finally:
+        cur.close()
+        conn.close()
+
+
+@app.put("/tests/{test_id}")
+def update_test(test_id: int, data: dict):
+    conn = get_connection()
+    cur = conn.cursor()
+    try:
+        cur.execute(
+            "UPDATE tests SET title = %s WHERE id = %s",
+            (data.get("title"), test_id),
+        )
+        if "questions" in data:
+            cur.execute("DELETE FROM test_questions WHERE test_id = %s", (test_id,))
+            for q in data["questions"]:
+                cur.execute(
+                    "INSERT INTO test_questions (test_id, question, options, correct_index) VALUES (%s, %s, %s, %s)",
+                    (test_id, q["question"], "|".join(q["options"]), q.get("correct_index", 0)),
+                )
+        conn.commit()
+        return {"ok": True}
+    finally:
+        cur.close()
+        conn.close()
+
+
+@app.delete("/tests/{test_id}")
+def delete_test(test_id: int):
+    conn = get_connection()
+    cur = conn.cursor()
+    try:
+        cur.execute("DELETE FROM test_questions WHERE test_id = %s", (test_id,))
+        cur.execute("DELETE FROM tests WHERE id = %s", (test_id,))
         conn.commit()
         return {"ok": True}
     finally:

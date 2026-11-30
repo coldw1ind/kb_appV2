@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
+import 'package:flutter_application_1/api/api_config.dart';
+import 'package:flutter_application_1/theme/app_colors.dart';
 
 class EmployeesAdminScreen extends StatefulWidget {
   const EmployeesAdminScreen({super.key});
@@ -10,8 +12,13 @@ class EmployeesAdminScreen extends StatefulWidget {
 }
 
 class _EmployeesAdminScreenState extends State<EmployeesAdminScreen> {
-  List<Map<String, dynamic>> _people = [];
   bool _loading = true;
+  String? _error;
+  List<Map<String, dynamic>> _people = [];
+  String _query = '';
+  String _role = 'Все';
+
+  static const _roles = ['Все', 'Официант', 'Бармен', 'Менеджер', 'Управляющий'];
 
   @override
   void initState() {
@@ -20,29 +27,196 @@ class _EmployeesAdminScreenState extends State<EmployeesAdminScreen> {
   }
 
   Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
     try {
-      final res = await http.get(Uri.parse('http://127.0.0.1:8000/employees'));
+      final res = await http.get(Uri.parse('${ApiConfig.baseUrl}/employees'));
       final body = jsonDecode(res.body) as Map<String, dynamic>;
       setState(() {
         _people = ((body['employees'] ?? []) as List).cast<Map<String, dynamic>>();
         _loading = false;
       });
     } catch (_) {
-      setState(() => _loading = false);
+      setState(() {
+        _error = 'Не удалось загрузить сотрудников';
+        _loading = false;
+      });
     }
+  }
+
+  List<Map<String, dynamic>> get _visible {
+    final q = _query.trim().toLowerCase();
+    return _people.where((p) {
+      final role = (p['employee_role'] ?? '').toString();
+      if (_role != 'Все' && role != _role) return false;
+      if (q.isEmpty) return true;
+      final name = (p['username'] ?? '').toString().toLowerCase();
+      final email = (p['email'] ?? '').toString().toLowerCase();
+      final bar = (p['bar'] ?? '').toString().toLowerCase();
+      return name.contains(q) || email.contains(q) || bar.contains(q);
+    }).toList();
+  }
+
+  Color _roleColor(String role) {
+    switch (role) {
+      case 'Бармен':
+        return const Color(0xFF5C8A6E);
+      case 'Менеджер':
+        return const Color(0xFFC4A35A);
+      case 'Управляющий':
+        return AppColors.accent;
+      default:
+        return const Color(0xFF7A8AA0);
+    }
+  }
+
+  String _initials(String name) {
+    final parts = name.trim().split(RegExp(r'\s+')).where((e) => e.isNotEmpty).toList();
+    if (parts.isEmpty) return '?';
+    String first(String s) => s.isEmpty ? '?' : s.substring(0, 1).toUpperCase();
+    if (parts.length == 1) return first(parts.first);
+    return first(parts.first) + first(parts.last);
   }
 
   @override
   Widget build(BuildContext context) {
-    if (_loading) return const Center(child: CircularProgressIndicator());
-    return ListView(
-      padding: const EdgeInsets.all(24),
-      children: _people
-          .map((p) => ListTile(
-                title: Text(p['username'].toString()),
-                subtitle: Text('${p['employee_role']} · ${p['bar']}'),
-              ))
-          .toList(),
+    final theme = Theme.of(context);
+    final visible = _visible;
+    return Scaffold(
+      backgroundColor: theme.scaffoldBackgroundColor,
+      body: _loading
+          ? const Center(child: CircularProgressIndicator())
+          : _error != null
+              ? Center(child: Text(_error!))
+              : Column(
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
+                      child: Row(
+                        children: [
+                          const Expanded(
+                            child: Text('Сотрудники', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
+                          ),
+                          Text('${visible.length}', style: TextStyle(color: theme.textTheme.bodySmall?.color)),
+                        ],
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: TextField(
+                        onChanged: (v) => setState(() => _query = v),
+                        decoration: const InputDecoration(
+                          hintText: 'Поиск по имени, почте или бару',
+                          prefixIcon: Icon(Icons.search),
+                          isDense: true,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    SizedBox(
+                      height: 40,
+                      child: ListView(
+                        scrollDirection: Axis.horizontal,
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        children: _roles.map((r) {
+                          return Padding(
+                            padding: const EdgeInsets.only(right: 8),
+                            child: ChoiceChip(
+                              label: Text(r),
+                              selected: r == _role,
+                              onSelected: (_) => setState(() => _role = r),
+                            ),
+                          );
+                        }).toList(),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Expanded(
+                      child: visible.isEmpty
+                          ? const Center(child: Text('Никого не нашли'))
+                          : LayoutBuilder(
+                              builder: (context, constraints) {
+                                final cross = constraints.maxWidth > 1100
+                                    ? 3
+                                    : constraints.maxWidth > 720
+                                        ? 2
+                                        : 1;
+                                return GridView.builder(
+                                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+                                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                                    crossAxisCount: cross,
+                                    mainAxisExtent: 132,
+                                    crossAxisSpacing: 12,
+                                    mainAxisSpacing: 12,
+                                  ),
+                                  itemCount: visible.length,
+                                  itemBuilder: (context, i) => _card(visible[i]),
+                                );
+                              },
+                            ),
+                    ),
+                  ],
+                ),
+    );
+  }
+
+  Widget _card(Map<String, dynamic> p) {
+    final theme = Theme.of(context);
+    final name = (p['username'] ?? '').toString();
+    final role = (p['employee_role'] ?? '').toString();
+    final bar = (p['bar'] ?? '').toString();
+    final email = (p['email'] ?? '').toString();
+    final color = _roleColor(role);
+
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: theme.dividerColor),
+      ),
+      child: Row(
+        children: [
+          CircleAvatar(
+            radius: 26,
+            backgroundColor: color.withValues(alpha: 0.18),
+            child: Text(
+              _initials(name),
+              style: TextStyle(color: color, fontWeight: FontWeight.w800),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(name, maxLines: 1, overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                const SizedBox(height: 4),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: color.withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Text(role.isEmpty ? 'Без роли' : role,
+                      style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: color)),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  [if (bar.isNotEmpty) bar, if (email.isNotEmpty) email].join(' · '),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 12, color: theme.textTheme.bodySmall?.color),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
