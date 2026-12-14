@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:flutter_application_1/api/auth_state.dart';
+import 'package:flutter_application_1/theme/app_colors.dart';
 
 class LearningScreen extends StatefulWidget {
   const LearningScreen({super.key});
@@ -49,32 +50,49 @@ class _LearningScreenState extends State<LearningScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFFBF8F5),
+      backgroundColor: AppColors.background,
       body: SafeArea(
         child: _loading
-            ? const Center(child: CircularProgressIndicator(color: Color(0xFFE07A5F)))
+            ? const Center(child: CircularProgressIndicator(color: AppColors.accent))
             : ListView(
                 padding: const EdgeInsets.fromLTRB(20, 16, 20, 100),
                 children: [
+                  Row(
+                    children: [
+                      const Icon(Icons.local_bar_rounded, color: AppColors.accent, size: 28),
+                      const SizedBox(width: 8),
+                      const Text(
+                        'BAR STAFF\nACADEMY',
+                        style: TextStyle(fontSize: 10, letterSpacing: 1.5, color: AppColors.textMuted, height: 1.2),
+                      ),
+                      const Spacer(),
+                      IconButton(
+                        icon: const Icon(Icons.notifications_none_rounded),
+                        onPressed: () {},
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
                   const Text(
                     'Обучение',
                     style: TextStyle(
                       fontSize: 34,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: -0.8,
-                      color: Color(0xFF2C221E),
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: -0.4,
+                      color: AppColors.text,
+                      fontFamily: 'serif',
                     ),
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 6),
                   const Text(
                     'Развивай навыки. Повышай стандарты.\nВдохновляй гостей.',
-                    style: TextStyle(color: Color(0xFF8A7A72), fontSize: 15, height: 1.4),
+                    style: TextStyle(color: AppColors.textMuted, fontSize: 15, height: 1.4),
                   ),
-                  const SizedBox(height: 28),
+                  const SizedBox(height: 24),
                   if (_sections.isEmpty)
                     const Padding(
                       padding: EdgeInsets.only(top: 60),
-                      child: Center(child: Text('Пока нет разделов', style: TextStyle(color: Color(0xFF8A7A72)))),
+                      child: Center(child: Text('Пока нет разделов', style: TextStyle(color: AppColors.textMuted))),
                     )
                   else
                     ..._sections.map((s) {
@@ -84,18 +102,12 @@ class _LearningScreenState extends State<LearningScreen> {
                         child: Container(
                           padding: const EdgeInsets.all(18),
                           decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(20),
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.black.withValues(alpha: 0.04),
-                                blurRadius: 16,
-                                offset: const Offset(0, 4),
-                              ),
-                            ],
+                            color: AppColors.surface,
+                            borderRadius: BorderRadius.circular(AppRadius.card),
+                            boxShadow: AppShadows.subtle,
                           ),
                           child: InkWell(
-                            borderRadius: BorderRadius.circular(20),
+                            borderRadius: BorderRadius.circular(AppRadius.card),
                             onTap: () {
                               Navigator.push(
                                 context,
@@ -110,25 +122,43 @@ class _LearningScreenState extends State<LearningScreen> {
                                   width: 56,
                                   height: 56,
                                   decoration: BoxDecoration(
-                                    color: const Color(0xFFF8EDE8),
+                                    color: AppColors.accent.withOpacity(0.1),
                                     borderRadius: BorderRadius.circular(16),
                                   ),
-                                  child: Icon(_iconFor(title), color: const Color(0xFFE07A5F), size: 26),
+                                  child: Icon(_iconFor(title), color: AppColors.accent, size: 26),
                                 ),
                                 const SizedBox(width: 16),
                                 Expanded(
-                                  child: Text(
-                                    title,
-                                    style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        title,
+                                        style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: AppColors.text),
+                                      ),
+                                      const SizedBox(height: 4),
+                                      Text(
+                                        'Рецепты, техники, баланс вкусов',
+                                        style: TextStyle(fontSize: 13, color: AppColors.textMuted),
+                                      ),
+                                    ],
                                   ),
                                 ),
-                                const Icon(Icons.chevron_right_rounded, color: Color(0xFFC4B8B0)),
+                                const Icon(Icons.chevron_right_rounded, color: AppColors.textHint),
                               ],
                             ),
                           ),
                         ),
                       );
                     }),
+                  const SizedBox(height: 32),
+                  const Center(
+                    child: Text(
+                      'Знания делают напитки лучше.\nТы делаешь опыт незабываемым.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: AppColors.textMuted, fontSize: 14, height: 1.4, fontStyle: FontStyle.italic),
+                    ),
+                  ),
                 ],
               ),
       ),
@@ -163,10 +193,14 @@ class _SectionScreenState extends State<_SectionScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFFBF8F5),
-      appBar: AppBar(title: Text(widget.title), backgroundColor: Colors.transparent, elevation: 0),
+      backgroundColor: AppColors.background,
+      appBar: AppBar(
+        title: Text(widget.title, style: const TextStyle(fontFamily: 'serif')),
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+      ),
       body: _tests.isEmpty
-          ? const Center(child: Text('В разделе пока нет тестов', style: TextStyle(color: Color(0xFF8A7A72))))
+          ? const Center(child: Text('В разделе пока нет тестов', style: TextStyle(color: AppColors.textMuted)))
           : ListView(
               padding: const EdgeInsets.all(20),
               children: _tests.map((t) {
@@ -175,16 +209,16 @@ class _SectionScreenState extends State<_SectionScreen> {
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
                     decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(16),
-                      boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.03), blurRadius: 12, offset: const Offset(0, 3))],
+                      color: AppColors.surface,
+                      borderRadius: BorderRadius.circular(AppRadius.lg),
+                      boxShadow: AppShadows.subtle,
                     ),
                     child: Row(
                       children: [
-                        const Icon(Icons.quiz_outlined, color: Color(0xFFE07A5F)),
+                        const Icon(Icons.quiz_outlined, color: AppColors.accent),
                         const SizedBox(width: 12),
                         Expanded(child: Text(t['title'].toString(), style: const TextStyle(fontWeight: FontWeight.w600))),
-                        const Icon(Icons.chevron_right_rounded, color: Color(0xFFC4B8B0)),
+                        const Icon(Icons.chevron_right_rounded, color: AppColors.textHint),
                       ],
                     ),
                   ),

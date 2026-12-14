@@ -27,12 +27,13 @@ class _CalendarTabState extends State<CalendarTab> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Text(
-                    'График',
+                    'Смены',
                     style: TextStyle(
                       fontSize: 32,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: -0.5,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: -0.4,
                       color: AppColors.text,
+                      fontFamily: 'serif',
                     ),
                   ),
                   const SizedBox(height: 12),

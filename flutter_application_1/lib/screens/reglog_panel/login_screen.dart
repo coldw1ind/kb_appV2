@@ -5,6 +5,7 @@ import 'package:flutter_application_1/navigation_table.dart';
 import 'package:flutter_application_1/screens/reglog_panel/register_sreen.dart';
 import 'package:flutter_application_1/api/api_config.dart';
 import 'package:flutter_application_1/api/auth_state.dart';
+import 'package:flutter_application_1/theme/app_colors.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -72,150 +73,127 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFFBF8F5),
+      backgroundColor: AppColors.background,
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 32),
+          padding: const EdgeInsets.symmetric(horizontal: 28),
           child: Column(
             children: [
-              const SizedBox(height: 60),
-              // Logo area
+              const SizedBox(height: 48),
+              // Logo
               Container(
-                width: 88,
-                height: 88,
+                width: 72,
+                height: 72,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF8EDE8),
                   shape: BoxShape.circle,
-                  border: Border.all(color: const Color(0xFFE07A5F).withValues(alpha: 0.3), width: 1.5),
+                  border: Border.all(color: AppColors.accent.withOpacity(0.4), width: 1.2),
                 ),
-                child: const Icon(Icons.local_bar_rounded, size: 42, color: Color(0xFFE07A5F)),
+                child: const Icon(Icons.local_bar_rounded, size: 36, color: AppColors.accent),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 12),
               const Text(
                 'Контакт Бар',
                 style: TextStyle(
-                  fontSize: 28,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: -0.5,
-                  color: Color(0xFF2C221E),
+                  fontSize: 32,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: -0.3,
+                  color: AppColors.text,
+                  fontFamily: 'serif',
                 ),
               ),
-              const SizedBox(height: 4),
+              const SizedBox(height: 2),
               const Text(
                 'А К А Д Е М И Я',
                 style: TextStyle(
-                  fontSize: 12,
-                  letterSpacing: 3,
+                  fontSize: 11,
+                  letterSpacing: 3.2,
                   fontWeight: FontWeight.w500,
-                  color: Color(0xFF8A7A72),
+                  color: AppColors.textMuted,
                 ),
               ),
-              const SizedBox(height: 48),
+              const SizedBox(height: 40),
               const Align(
                 alignment: Alignment.centerLeft,
                 child: Text(
                   'Добро пожаловать',
                   style: TextStyle(
-                    fontSize: 30,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: -0.6,
-                    color: Color(0xFF2C221E),
+                    fontSize: 32,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: -0.4,
+                    color: AppColors.text,
+                    fontFamily: 'serif',
                   ),
                 ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 6),
               const Align(
                 alignment: Alignment.centerLeft,
                 child: Text(
                   'Академия для команды Контакт Бар',
-                  style: TextStyle(fontSize: 15, color: Color(0xFF8A7A72)),
+                  style: TextStyle(fontSize: 15, color: AppColors.textMuted),
                 ),
               ),
-              const SizedBox(height: 36),
+              const SizedBox(height: 32),
               TextField(
                 controller: _emailController,
                 keyboardType: TextInputType.emailAddress,
                 decoration: InputDecoration(
                   hintText: 'Email',
-                  prefixIcon: const Icon(Icons.mail_outline_rounded, color: Color(0xFFB8A89E)),
-                  filled: true,
-                  fillColor: Colors.white,
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(16),
-                    borderSide: const BorderSide(color: Color(0xFFEDE6E0)),
-                  ),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(16),
-                    borderSide: const BorderSide(color: Color(0xFFEDE6E0)),
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(16),
-                    borderSide: const BorderSide(color: Color(0xFFE07A5F), width: 1.5),
-                  ),
+                  prefixIcon: const Icon(Icons.mail_outline_rounded, color: AppColors.textHint),
                 ),
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 12),
               TextField(
                 controller: _passwordController,
                 obscureText: _obscurePassword,
                 decoration: InputDecoration(
                   hintText: 'Пароль',
-                  prefixIcon: const Icon(Icons.lock_outline_rounded, color: Color(0xFFB8A89E)),
+                  prefixIcon: const Icon(Icons.lock_outline_rounded, color: AppColors.textHint),
                   suffixIcon: IconButton(
                     icon: Icon(
                       _obscurePassword ? Icons.visibility_outlined : Icons.visibility_off_outlined,
-                      color: const Color(0xFFB8A89E),
+                      color: AppColors.textHint,
                     ),
                     onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
                   ),
-                  filled: true,
-                  fillColor: Colors.white,
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(16),
-                    borderSide: const BorderSide(color: Color(0xFFEDE6E0)),
-                  ),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(16),
-                    borderSide: const BorderSide(color: Color(0xFFEDE6E0)),
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(16),
-                    borderSide: const BorderSide(color: Color(0xFFE07A5F), width: 1.5),
-                  ),
                 ),
               ),
-              const SizedBox(height: 28),
+              const SizedBox(height: 24),
               SizedBox(
                 width: double.infinity,
-                height: 56,
+                height: 54,
                 child: ElevatedButton(
                   onPressed: _isLoading ? null : _login,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFFE07A5F),
-                    foregroundColor: Colors.white,
-                    elevation: 0,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                  ),
                   child: _isLoading
                       ? const SizedBox(
                           width: 22,
                           height: 22,
                           child: CircularProgressIndicator(strokeWidth: 2.2, color: Colors.white),
                         )
-                      : const Text('Войти', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+                      : const Text('Войти'),
                 ),
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 16),
               TextButton(
                 onPressed: _goToRegisterScreen,
                 child: const Text(
                   'Регистрация',
-                  style: TextStyle(color: Color(0xFFE07A5F), fontWeight: FontWeight.w600, fontSize: 15),
+                  style: TextStyle(color: AppColors.accent, fontWeight: FontWeight.w600, fontSize: 15),
                 ),
               ),
-              const SizedBox(height: 40),
+              const SizedBox(height: 32),
+              // Decorative bottom illustration area
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.local_bar_rounded, size: 48, color: AppColors.accent.withOpacity(0.6)),
+                  const SizedBox(width: 12),
+                  Icon(Icons.wine_bar_rounded, size: 40, color: AppColors.accentSoft.withOpacity(0.5)),
+                  const SizedBox(width: 8),
+                  Icon(Icons.emoji_food_beverage_rounded, size: 36, color: AppColors.accent.withOpacity(0.4)),
+                ],
+              ),
+              const SizedBox(height: 24),
             ],
           ),
         ),

@@ -4,7 +4,6 @@ import 'package:http/http.dart' as http;
 import 'package:flutter_application_1/api/api_config.dart';
 import 'package:flutter_application_1/api/auth_state.dart';
 import 'package:flutter_application_1/theme/app_colors.dart';
-import 'package:flutter_application_1/screens/reglog_panel/login_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -101,189 +100,207 @@ class _HomeScreenState extends State<HomeScreen> {
     final progress = _lessonsTotal == 0 ? 0.0 : _lessonsDone / _lessonsTotal;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFFBF8F5),
+      backgroundColor: AppColors.background,
       body: _loading
           ? const Center(child: CircularProgressIndicator(color: AppColors.accent))
-          : ListView(
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 100),
-              children: [
-                const SizedBox(height: 8),
-                Text(
-                  'Привет, $name',
-                  style: const TextStyle(
-                    fontSize: 34,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: -0.8,
-                    color: Color(0xFF2C221E),
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  '$role • $bar',
-                  style: const TextStyle(color: Color(0xFF8A7A72), fontSize: 15),
-                ),
-                const SizedBox(height: 28),
-
-                // Ближайшая смена
-                Container(
-                  padding: const EdgeInsets.all(18),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(20),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.04),
-                        blurRadius: 16,
-                        offset: const Offset(0, 4),
+          : SafeArea(
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 100),
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Привет, $name',
+                            style: const TextStyle(
+                              fontSize: 32,
+                              fontWeight: FontWeight.w600,
+                              letterSpacing: -0.4,
+                              color: AppColors.text,
+                              fontFamily: 'serif',
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            '$role • $bar',
+                            style: const TextStyle(color: AppColors.textMuted, fontSize: 14),
+                          ),
+                        ],
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.notifications_none_rounded, color: AppColors.text),
+                        onPressed: () {},
                       ),
                     ],
                   ),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 48,
-                        height: 48,
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFF8EDE8),
-                          borderRadius: BorderRadius.circular(14),
+                  const SizedBox(height: 24),
+
+                  // Ближайшая смена
+                  _Card(
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 48,
+                          height: 48,
+                          decoration: BoxDecoration(
+                            color: AppColors.accent.withOpacity(0.1),
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          child: const Icon(Icons.calendar_today_rounded, color: AppColors.accent, size: 22),
                         ),
-                        child: const Icon(Icons.calendar_today_rounded, color: Color(0xFFE07A5F), size: 22),
-                      ),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Text('Ближайшая смена', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
-                            const SizedBox(height: 4),
-                            Text(
-                              _nextShift == null ? 'Смен пока нет' : '${_nextShift!['date']}\n${_nextShift!['time']}',
-                              style: TextStyle(
-                                fontSize: _nextShift == null ? 14 : 15,
-                                color: _nextShift == null ? const Color(0xFF8A7A72) : const Color(0xFF2C221E),
-                                fontWeight: _nextShift == null ? FontWeight.normal : FontWeight.w600,
-                                height: 1.3,
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text('Ближайшая смена', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 16, color: AppColors.text)),
+                              const SizedBox(height: 4),
+                              Text(
+                                _nextShift == null ? 'Смен пока нет' : '${_nextShift!['date']}\n${_nextShift!['time'] ?? ''}',
+                                style: TextStyle(
+                                  fontSize: 15,
+                                  color: _nextShift == null ? AppColors.textMuted : AppColors.text,
+                                  fontWeight: FontWeight.w500,
+                                  height: 1.3,
+                                ),
                               ),
+                            ],
+                          ),
+                        ),
+                        const Icon(Icons.chevron_right, color: AppColors.textHint),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+
+                  // Сегодня в смене
+                  _Card(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Container(
+                              width: 48,
+                              height: 48,
+                              decoration: BoxDecoration(
+                                color: AppColors.accent.withOpacity(0.1),
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                              child: const Icon(Icons.people_outline_rounded, color: AppColors.accent, size: 22),
                             ),
+                            const SizedBox(width: 14),
+                            Text('Сегодня в смене', style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 16)),
+                            const Spacer(),
+                            Text('${_today.length} коллег', style: const TextStyle(color: AppColors.textMuted, fontSize: 13)),
                           ],
                         ),
-                      ),
-                    ],
+                        const SizedBox(height: 16),
+                        if (_today.isEmpty)
+                          const Text('Сегодня в твоём баре никто не стоит', style: TextStyle(color: AppColors.textMuted))
+                        else
+                          ..._today.take(3).map((item) {
+                            final isMe = item['user_id'] == AuthState.id;
+                            final title = isMe ? '${item['name']} (вы)' : '${item['name'] ?? 'Коллега'}';
+                            final initial = title.isNotEmpty ? title[0].toUpperCase() : '?';
+                            return Padding(
+                              padding: const EdgeInsets.only(bottom: 12),
+                              child: Row(
+                                children: [
+                                  CircleAvatar(
+                                    radius: 18,
+                                    backgroundColor: AppColors.accent.withOpacity(0.12),
+                                    child: Text(initial, style: const TextStyle(color: AppColors.accent, fontWeight: FontWeight.w700)),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Expanded(child: Text(title, style: const TextStyle(fontWeight: FontWeight.w500))),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                    decoration: BoxDecoration(
+                                      color: AppColors.success.withOpacity(0.12),
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                    child: const Text('в смене', style: TextStyle(color: AppColors.success, fontSize: 11, fontWeight: FontWeight.w600)),
+                                  ),
+                                ],
+                              ),
+                            );
+                          }),
+                        if (_today.length > 3)
+                          Align(
+                            alignment: Alignment.centerRight,
+                            child: TextButton(
+                              onPressed: () {},
+                              child: const Text('Посмотреть всю смену'),
+                            ),
+                          ),
+                      ],
+                    ),
                   ),
-                ),
-                const SizedBox(height: 14),
+                  const SizedBox(height: 12),
 
-                // Сегодня в смене
-                Container(
-                  padding: const EdgeInsets.all(18),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(20),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.04),
-                        blurRadius: 16,
-                        offset: const Offset(0, 4),
-                      ),
-                    ],
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Container(
-                            width: 48,
-                            height: 48,
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFF8EDE8),
-                              borderRadius: BorderRadius.circular(14),
+                  // Обучение
+                  _Card(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Container(
+                              width: 48,
+                              height: 48,
+                              decoration: BoxDecoration(
+                                color: AppColors.accent.withOpacity(0.1),
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                              child: const Icon(Icons.menu_book_rounded, color: AppColors.accent, size: 22),
                             ),
-                            child: const Icon(Icons.people_outline_rounded, color: Color(0xFFE07A5F), size: 22),
-                          ),
-                          const SizedBox(width: 14),
-                          const Text('Сегодня в смене', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
-                        ],
-                      ),
-                      const SizedBox(height: 14),
-                      if (_today.isEmpty)
-                        const Text('Сегодня в твоём баре никто не стоит', style: TextStyle(color: Color(0xFF8A7A72)))
-                      else
-                        ..._today.map((item) {
-                          final isMe = item['user_id'] == AuthState.id;
-                          final title = isMe ? '${item['name']} (вы)' : '${item['name']}';
-                          final initial = title.isNotEmpty ? title[0].toUpperCase() : '?';
-                          return Padding(
-                            padding: const EdgeInsets.only(bottom: 12),
-                            child: Row(
-                              children: [
-                                CircleAvatar(
-                                  radius: 18,
-                                  backgroundColor: const Color(0xFFF8EDE8),
-                                  child: Text(initial, style: const TextStyle(color: Color(0xFFE07A5F), fontWeight: FontWeight.w700)),
-                                ),
-                                const SizedBox(width: 12),
-                                Expanded(child: Text(title, style: const TextStyle(fontWeight: FontWeight.w500))),
-                                Text('${item['time']}', style: const TextStyle(color: Color(0xFF8A7A72), fontSize: 13)),
-                              ],
+                            const SizedBox(width: 14),
+                            const Expanded(
+                              child: Text('Обучение', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 16)),
                             ),
-                          );
-                        }),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 14),
-
-                // Обучение
-                Container(
-                  padding: const EdgeInsets.all(18),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(20),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.04),
-                        blurRadius: 16,
-                        offset: const Offset(0, 4),
-                      ),
-                    ],
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Container(
-                            width: 48,
-                            height: 48,
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFF8EDE8),
-                              borderRadius: BorderRadius.circular(14),
-                            ),
-                            child: const Icon(Icons.menu_book_rounded, color: Color(0xFFE07A5F), size: 22),
-                          ),
-                          const SizedBox(width: 14),
-                          const Expanded(
-                            child: Text('Обучение', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
-                          ),
-                          Text('$_lessonsDone из $_lessonsTotal', style: const TextStyle(color: Color(0xFFE07A5F), fontWeight: FontWeight.w600)),
-                        ],
-                      ),
-                      const SizedBox(height: 16),
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(6),
-                        child: LinearProgressIndicator(
-                          value: progress,
-                          minHeight: 8,
-                          backgroundColor: const Color(0xFFF0E8E2),
-                          color: const Color(0xFFE07A5F),
+                            Text('$_lessonsDone из $_lessonsTotal', style: const TextStyle(color: AppColors.accent, fontWeight: FontWeight.w600)),
+                          ],
                         ),
-                      ),
-                    ],
+                        const SizedBox(height: 16),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(8),
+                          child: LinearProgressIndicator(
+                            value: progress,
+                            minHeight: 8,
+                            backgroundColor: AppColors.progressBg,
+                            color: AppColors.accent,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        const Text('Развивайся и расти в команде', style: TextStyle(color: AppColors.textMuted, fontSize: 13)),
+                      ],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
+    );
+  }
+}
+
+class _Card extends StatelessWidget {
+  final Widget child;
+  const _Card({required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppRadius.card),
+        boxShadow: AppShadows.subtle,
+      ),
+      child: child,
     );
   }
 }

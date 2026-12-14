@@ -4,6 +4,7 @@ import 'package:http/http.dart' as http;
 import 'package:flutter_application_1/api/api_config.dart';
 import 'package:flutter_application_1/api/auth_state.dart';
 import 'package:flutter_application_1/screens/team_panel/person_screen.dart';
+import 'package:flutter_application_1/theme/app_colors.dart';
 
 class TeamScreen extends StatefulWidget {
   const TeamScreen({super.key});
@@ -59,10 +60,10 @@ class _TeamScreenState extends State<TeamScreen> {
     }).toList();
 
     return Scaffold(
-      backgroundColor: const Color(0xFFFBF8F5),
+      backgroundColor: AppColors.background,
       body: SafeArea(
         child: _loading
-            ? const Center(child: CircularProgressIndicator(color: Color(0xFFE07A5F)))
+            ? const Center(child: CircularProgressIndicator(color: AppColors.accent))
             : _error != null
                 ? Center(child: Text(_error!))
                 : Column(
@@ -72,36 +73,47 @@ class _TeamScreenState extends State<TeamScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text(
-                              'Команда',
-                              style: TextStyle(fontSize: 34, fontWeight: FontWeight.w700, letterSpacing: -0.8, color: Color(0xFF2C221E)),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                const Text(
+                                  'Команда',
+                                  style: TextStyle(
+                                    fontSize: 34,
+                                    fontWeight: FontWeight.w600,
+                                    letterSpacing: -0.4,
+                                    color: AppColors.text,
+                                    fontFamily: 'serif',
+                                  ),
+                                ),
+                                IconButton(
+                                  icon: const Icon(Icons.notifications_none_rounded),
+                                  onPressed: () {},
+                                ),
+                              ],
                             ),
                             const SizedBox(height: 4),
                             Text(
                               AuthState.bar.isEmpty ? 'Все точки' : AuthState.bar,
-                              style: const TextStyle(color: Color(0xFF8A7A72), fontSize: 15),
+                              style: const TextStyle(color: AppColors.textMuted, fontSize: 14),
                             ),
                             const SizedBox(height: 16),
                             TextField(
                               decoration: InputDecoration(
-                                hintText: 'Поиск по имени',
-                                prefixIcon: const Icon(Icons.search_rounded, color: Color(0xFFB8A89E)),
-                                filled: true,
-                                fillColor: Colors.white,
-                                contentPadding: const EdgeInsets.symmetric(vertical: 14),
-                                border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: Color(0xFFEDE6E0))),
-                                enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: Color(0xFFEDE6E0))),
+                                hintText: 'Поиск по имени или роли...',
+                                prefixIcon: const Icon(Icons.search_rounded, color: AppColors.textHint),
+                                suffixIcon: const Icon(Icons.tune_rounded, color: AppColors.textHint),
                               ),
                               onChanged: (v) => setState(() => _query = v),
                             ),
                             const SizedBox(height: 12),
                             SizedBox(
-                              height: 38,
+                              height: 40,
                               child: ListView.separated(
                                 scrollDirection: Axis.horizontal,
                                 itemCount: filters.length,
-                                separatorBuilder: (_, __) => const SizedBox(width: 8),
-                                itemBuilder: (_, i) {
+                                separatorBuilder: (context, index) => const SizedBox(width: 8),
+                                itemBuilder: (context, i) {
                                   final f = filters[i];
                                   final sel = _filter == f;
                                   return GestureDetector(
@@ -110,14 +122,14 @@ class _TeamScreenState extends State<TeamScreen> {
                                       padding: const EdgeInsets.symmetric(horizontal: 16),
                                       alignment: Alignment.center,
                                       decoration: BoxDecoration(
-                                        color: sel ? const Color(0xFFE07A5F) : Colors.white,
+                                        color: sel ? AppColors.accent : AppColors.surface,
                                         borderRadius: BorderRadius.circular(20),
-                                        border: Border.all(color: sel ? const Color(0xFFE07A5F) : const Color(0xFFEDE6E0)),
+                                        border: Border.all(color: sel ? AppColors.accent : AppColors.line),
                                       ),
                                       child: Text(
                                         f,
                                         style: TextStyle(
-                                          color: sel ? Colors.white : const Color(0xFF2C221E),
+                                          color: sel ? Colors.white : AppColors.text,
                                           fontWeight: FontWeight.w500,
                                           fontSize: 13,
                                         ),
@@ -133,27 +145,60 @@ class _TeamScreenState extends State<TeamScreen> {
                       const SizedBox(height: 8),
                       Expanded(
                         child: list.isEmpty
-                            ? const Center(child: Text('Никого не нашли', style: TextStyle(color: Color(0xFF8A7A72))))
+                            ? const Center(child: Text('Никого не нашли', style: TextStyle(color: AppColors.textMuted)))
                             : ListView.separated(
                                 padding: const EdgeInsets.fromLTRB(20, 8, 20, 100),
-                                itemCount: list.length,
-                                separatorBuilder: (_, __) => const SizedBox(height: 10),
-                                itemBuilder: (_, index) {
+                                itemCount: list.length + 1,
+                                separatorBuilder: (context, index) => const SizedBox(height: 10),
+                                itemBuilder: (context, index) {
+                                  if (index == list.length) {
+                                    return Container(
+                                      padding: const EdgeInsets.all(16),
+                                      decoration: BoxDecoration(
+                                        color: AppColors.surface,
+                                        borderRadius: BorderRadius.circular(AppRadius.card),
+                                        border: Border.all(color: AppColors.line),
+                                      ),
+                                      child: Row(
+                                        children: [
+                                          Container(
+                                            width: 40,
+                                            height: 40,
+                                            decoration: BoxDecoration(
+                                              color: AppColors.accent.withOpacity(0.1),
+                                              shape: BoxShape.circle,
+                                            ),
+                                            child: const Icon(Icons.person_add_alt_1_rounded, color: AppColors.accent, size: 20),
+                                          ),
+                                          const SizedBox(width: 12),
+                                          const Expanded(
+                                            child: Column(
+                                              crossAxisAlignment: CrossAxisAlignment.start,
+                                              children: [
+                                                Text('Пригласить в команду', style: TextStyle(fontWeight: FontWeight.w600)),
+                                                Text('Добавьте новых участников', style: TextStyle(color: AppColors.textMuted, fontSize: 12)),
+                                              ],
+                                            ),
+                                          ),
+                                          const Icon(Icons.chevron_right, color: AppColors.textHint),
+                                        ],
+                                      ),
+                                    );
+                                  }
                                   final p = list[index];
                                   final name = (p['username'] ?? '').toString();
                                   final role = (p['employee_role'] ?? '').toString();
-                                  final isMe = p['id'] == AuthState.id;
                                   final initial = name.isEmpty ? '?' : name[0].toUpperCase();
 
                                   return Container(
                                     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                                     decoration: BoxDecoration(
-                                      color: Colors.white,
-                                      borderRadius: BorderRadius.circular(18),
-                                      boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 12, offset: const Offset(0, 3))],
+                                      color: AppColors.surface,
+                                      borderRadius: BorderRadius.circular(AppRadius.lg),
+                                      boxShadow: AppShadows.subtle,
                                     ),
                                     child: InkWell(
-                                      borderRadius: BorderRadius.circular(18),
+                                      borderRadius: BorderRadius.circular(AppRadius.lg),
                                       onTap: () {
                                         final rawId = p['id'];
                                         final userId = rawId is int ? rawId : int.tryParse('$rawId');
@@ -174,21 +219,30 @@ class _TeamScreenState extends State<TeamScreen> {
                                         children: [
                                           CircleAvatar(
                                             radius: 24,
-                                            backgroundColor: const Color(0xFFF8EDE8),
-                                            child: Text(initial, style: const TextStyle(color: Color(0xFFE07A5F), fontWeight: FontWeight.w700, fontSize: 16)),
+                                            backgroundColor: AppColors.accent.withOpacity(0.12),
+                                            child: Text(initial, style: const TextStyle(color: AppColors.accent, fontWeight: FontWeight.w700, fontSize: 16)),
                                           ),
                                           const SizedBox(width: 14),
                                           Expanded(
                                             child: Column(
                                               crossAxisAlignment: CrossAxisAlignment.start,
                                               children: [
-                                                Text(isMe ? '$name (вы)' : name, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+                                                Text(name, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 16)),
                                                 const SizedBox(height: 2),
-                                                Text(role, style: const TextStyle(color: Color(0xFF8A7A72), fontSize: 13)),
+                                                Text(role, style: const TextStyle(color: AppColors.accent, fontSize: 13)),
+                                                Container(
+                                                  margin: const EdgeInsets.only(top: 4),
+                                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                                                  decoration: BoxDecoration(
+                                                    color: AppColors.progressBg,
+                                                    borderRadius: BorderRadius.circular(8),
+                                                  ),
+                                                  child: Text(role, style: const TextStyle(fontSize: 11, color: AppColors.textMuted)),
+                                                ),
                                               ],
                                             ),
                                           ),
-                                          const Icon(Icons.chevron_right_rounded, color: Color(0xFFC4B8B0)),
+                                          Icon(Icons.star_border_rounded, color: AppColors.accent.withOpacity(0.6)),
                                         ],
                                       ),
                                     ),
