@@ -5,17 +5,17 @@ class AppTheme {
   static ThemeData get light {
     const text = TextTheme(
       displaySmall: TextStyle(
-        fontSize: 40,
+        fontSize: 36,
         height: 1.1,
-        letterSpacing: -0.8,
-        fontWeight: FontWeight.w600,
+        letterSpacing: -0.6,
+        fontWeight: FontWeight.w700,
         color: AppColors.text,
       ),
       headlineMedium: TextStyle(
         fontSize: 28,
         height: 1.2,
-        letterSpacing: -0.4,
-        fontWeight: FontWeight.w600,
+        letterSpacing: -0.3,
+        fontWeight: FontWeight.w700,
         color: AppColors.text,
       ),
       titleLarge: TextStyle(
@@ -33,12 +33,12 @@ class AppTheme {
       ),
       bodyLarge: TextStyle(
         fontSize: 16,
-        height: 1.55,
+        height: 1.5,
         color: AppColors.text,
       ),
       bodyMedium: TextStyle(
         fontSize: 14,
-        height: 1.55,
+        height: 1.5,
         color: AppColors.textMuted,
       ),
       bodySmall: TextStyle(
@@ -62,6 +62,7 @@ class AppTheme {
         onPrimary: Colors.white,
         surface: AppColors.surface,
         onSurface: AppColors.text,
+        surfaceContainerHighest: AppColors.surfaceElevated,
       ),
       textTheme: text,
       appBarTheme: const AppBarTheme(
@@ -72,7 +73,7 @@ class AppTheme {
         foregroundColor: AppColors.text,
         titleTextStyle: TextStyle(
           fontSize: 20,
-          fontWeight: FontWeight.w600,
+          fontWeight: FontWeight.w700,
           letterSpacing: -0.2,
           color: AppColors.text,
         ),
@@ -82,8 +83,8 @@ class AppTheme {
           backgroundColor: AppColors.accent,
           foregroundColor: Colors.white,
           elevation: 0,
-          minimumSize: const Size.fromHeight(52),
-          textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+          minimumSize: const Size.fromHeight(56),
+          textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppRadius.md),
           ),
@@ -93,19 +94,25 @@ class AppTheme {
         style: OutlinedButton.styleFrom(
           foregroundColor: AppColors.text,
           side: const BorderSide(color: AppColors.line),
-          minimumSize: const Size.fromHeight(52),
+          minimumSize: const Size.fromHeight(56),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppRadius.md),
           ),
         ),
       ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          foregroundColor: AppColors.accent,
+          textStyle: const TextStyle(fontWeight: FontWeight.w600),
+        ),
+      ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: AppColors.surfaceElevated,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 18),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppRadius.md),
-          borderSide: const BorderSide(color: AppColors.line),
+          borderSide: BorderSide.none,
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppRadius.md),
@@ -113,8 +120,9 @@ class AppTheme {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppRadius.md),
-          borderSide: const BorderSide(color: AppColors.accent, width: 1.5),
+          borderSide: const BorderSide(color: AppColors.accent, width: 1.6),
         ),
+        hintStyle: const TextStyle(color: AppColors.textHint),
       ),
       cardTheme: CardThemeData(
         color: AppColors.surfaceElevated,
@@ -129,12 +137,15 @@ class AppTheme {
         selectedItemColor: AppColors.accent,
         unselectedItemColor: AppColors.textHint,
         backgroundColor: AppColors.surfaceElevated,
-        elevation: 0,
+        elevation: 8,
+        selectedLabelStyle: TextStyle(fontWeight: FontWeight.w600, fontSize: 12),
+        unselectedLabelStyle: TextStyle(fontWeight: FontWeight.w500, fontSize: 12),
+        type: BottomNavigationBarType.fixed,
       ),
       bottomSheetTheme: const BottomSheetThemeData(
         backgroundColor: AppColors.surfaceElevated,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
         ),
       ),
     );
@@ -143,17 +154,17 @@ class AppTheme {
   static ThemeData get dark {
     const text = TextTheme(
       displaySmall: TextStyle(
-        fontSize: 40,
+        fontSize: 36,
         height: 1.1,
-        letterSpacing: -0.8,
-        fontWeight: FontWeight.w600,
+        letterSpacing: -0.6,
+        fontWeight: FontWeight.w700,
         color: AppColors.darkText,
       ),
       headlineMedium: TextStyle(
         fontSize: 28,
         height: 1.2,
-        letterSpacing: -0.4,
-        fontWeight: FontWeight.w600,
+        letterSpacing: -0.3,
+        fontWeight: FontWeight.w700,
         color: AppColors.darkText,
       ),
       titleLarge: TextStyle(
@@ -171,12 +182,12 @@ class AppTheme {
       ),
       bodyLarge: TextStyle(
         fontSize: 16,
-        height: 1.55,
+        height: 1.5,
         color: AppColors.darkText,
       ),
       bodyMedium: TextStyle(
         fontSize: 14,
-        height: 1.55,
+        height: 1.5,
         color: AppColors.darkTextMuted,
       ),
       bodySmall: TextStyle(
@@ -210,7 +221,7 @@ class AppTheme {
         foregroundColor: AppColors.darkText,
         titleTextStyle: TextStyle(
           fontSize: 20,
-          fontWeight: FontWeight.w600,
+          fontWeight: FontWeight.w700,
           letterSpacing: -0.2,
           color: AppColors.darkText,
         ),
@@ -220,8 +231,8 @@ class AppTheme {
           backgroundColor: AppColors.accent,
           foregroundColor: Colors.white,
           elevation: 0,
-          minimumSize: const Size.fromHeight(52),
-          textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+          minimumSize: const Size.fromHeight(56),
+          textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppRadius.md),
           ),
@@ -231,7 +242,7 @@ class AppTheme {
         style: OutlinedButton.styleFrom(
           foregroundColor: AppColors.darkText,
           side: const BorderSide(color: AppColors.darkLine),
-          minimumSize: const Size.fromHeight(52),
+          minimumSize: const Size.fromHeight(56),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppRadius.md),
           ),
@@ -240,10 +251,10 @@ class AppTheme {
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: AppColors.darkSurfaceElevated,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 18),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppRadius.md),
-          borderSide: const BorderSide(color: AppColors.darkLine),
+          borderSide: BorderSide.none,
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppRadius.md),
@@ -251,7 +262,7 @@ class AppTheme {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppRadius.md),
-          borderSide: const BorderSide(color: AppColors.accent, width: 1.5),
+          borderSide: const BorderSide(color: AppColors.accent, width: 1.6),
         ),
       ),
       cardTheme: CardThemeData(
@@ -267,12 +278,13 @@ class AppTheme {
         selectedItemColor: AppColors.accent,
         unselectedItemColor: AppColors.darkTextHint,
         backgroundColor: AppColors.darkSurface,
-        elevation: 0,
+        elevation: 8,
+        type: BottomNavigationBarType.fixed,
       ),
       bottomSheetTheme: const BottomSheetThemeData(
         backgroundColor: AppColors.darkSurfaceElevated,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
         ),
       ),
     );

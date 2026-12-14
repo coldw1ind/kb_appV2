@@ -15,14 +15,42 @@ class _CalendarTabState extends State<CalendarTab> {
 
   @override
   Widget build(BuildContext context) {
-    if (_isMonthView) {
-      return CalendarScreen(
-        onSwitchToWeek: () => setState(() => _isMonthView = false),
-      );
-    }
-
-    return WeekCalendarScreen(
-      onSwitchToMonth: () => setState(() => _isMonthView = true),
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      body: Column(
+        children: [
+          SafeArea(
+            bottom: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'График',
+                    style: TextStyle(
+                      fontSize: 32,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -0.5,
+                      color: AppColors.text,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  CalendarChange(
+                    isMonthView: _isMonthView,
+                    onViewChanged: (isMonth) => setState(() => _isMonthView = isMonth),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          Expanded(
+            child: _isMonthView
+                ? CalendarScreen(onSwitchToWeek: () => setState(() => _isMonthView = false))
+                : WeekCalendarScreen(onSwitchToMonth: () => setState(() => _isMonthView = true)),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -40,27 +68,29 @@ class CalendarChange extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: 44,
+      height: 48,
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(22),
+        color: AppColors.surfaceElevated,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: AppColors.line),
       ),
       child: Row(
         children: [
           Expanded(
             child: GestureDetector(
               onTap: () => onViewChanged(true),
-              child: Container(
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: isMonthView ? AppColors.coral : Colors.transparent,
-                  borderRadius: BorderRadius.circular(22),
+                  color: isMonthView ? AppColors.accent : Colors.transparent,
+                  borderRadius: BorderRadius.circular(24),
                 ),
                 child: Text(
                   'Месяц',
                   style: TextStyle(
                     fontWeight: FontWeight.w600,
-                    color: isMonthView ? Colors.white : AppColors.textHint,
+                    color: isMonthView ? Colors.white : AppColors.textMuted,
                   ),
                 ),
               ),
@@ -69,17 +99,18 @@ class CalendarChange extends StatelessWidget {
           Expanded(
             child: GestureDetector(
               onTap: () => onViewChanged(false),
-              child: Container(
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: !isMonthView ? AppColors.coral : Colors.transparent,
-                  borderRadius: BorderRadius.circular(22),
+                  color: !isMonthView ? AppColors.accent : Colors.transparent,
+                  borderRadius: BorderRadius.circular(24),
                 ),
                 child: Text(
                   'Неделя',
                   style: TextStyle(
                     fontWeight: FontWeight.w600,
-                    color: !isMonthView ? Colors.white : AppColors.textHint,
+                    color: !isMonthView ? Colors.white : AppColors.textMuted,
                   ),
                 ),
               ),

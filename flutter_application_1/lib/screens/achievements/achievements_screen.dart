@@ -7,14 +7,7 @@ import 'package:http/http.dart' as http;
 import 'package:flutter_application_1/api/auth_state.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-// ============================================
-// ENUM ТИПОВ ДОСТИЖЕНИЙ
-// ============================================
-enum AchievementType {
-  salesPercent,
-  revenue,
-  tips,
-}
+enum AchievementType { salesPercent, revenue, tips }
 
 class AchievementsScreen extends StatefulWidget {
   const AchievementsScreen({super.key});
@@ -25,7 +18,6 @@ class AchievementsScreen extends StatefulWidget {
 
 class _AchievementsScreenState extends State<AchievementsScreen> {
   static const _baseUrl = 'http://127.0.0.1:8000';
-
   final List<_UserAchievement> _records = [];
 
   int? get _userId => AuthState.id;
@@ -64,9 +56,7 @@ class _AchievementsScreenState extends State<AchievementsScreen> {
     if (userId == null) return;
 
     try {
-      final response = await http.get(
-        Uri.parse('$_baseUrl/achievements?user_id=$userId'),
-      );
+      final response = await http.get(Uri.parse('$_baseUrl/achievements?user_id=$userId'));
       if (response.statusCode != 200) return;
 
       final body = jsonDecode(response.body) as Map<String, dynamic>;
@@ -77,14 +67,12 @@ class _AchievementsScreenState extends State<AchievementsScreen> {
         final item = row as Map<String, dynamic>;
         final type = _typeFromApi(item['type'].toString());
         if (type == null) continue;
-        items.add(
-          _UserAchievement(
-            id: item['id'] as int,
-            type: type,
-            value: (item['value'] as num).toDouble(),
-            createdAt: DateTime.parse(item['created_at'].toString()),
-          ),
-        );
+        items.add(_UserAchievement(
+          id: item['id'] as int,
+          type: type,
+          value: (item['value'] as num).toDouble(),
+          createdAt: DateTime.parse(item['created_at'].toString()),
+        ));
       }
 
       if (!mounted) return;
@@ -94,7 +82,7 @@ class _AchievementsScreenState extends State<AchievementsScreen> {
           ..addAll(items);
       });
     } catch (e) {
-      print('ACHIEVEMENTS LOAD ERROR: $e');
+      debugPrint('ACHIEVEMENTS LOAD ERROR: $e');
     }
   }
 
@@ -105,16 +93,14 @@ class _AchievementsScreenState extends State<AchievementsScreen> {
     final record = await showModalBottomSheet<_UserAchievement>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: AppColors.surface,
+      backgroundColor: AppColors.surfaceElevated,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
-      builder: (context) {
-        return Padding(
-          padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-          child: const _AddAchievementSheet(),
-        );
-      },
+      builder: (context) => Padding(
+        padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+        child: const _AddAchievementSheet(),
+      ),
     );
 
     if (record == null) return;
@@ -134,7 +120,7 @@ class _AchievementsScreenState extends State<AchievementsScreen> {
       if (response.statusCode != 200) return;
       await _loadRecords();
     } catch (e) {
-      print('ACHIEVEMENTS ADD ERROR: $e');
+      debugPrint('ACHIEVEMENTS ADD ERROR: $e');
     }
   }
 
@@ -142,11 +128,9 @@ class _AchievementsScreenState extends State<AchievementsScreen> {
     final record = _records[index];
     if (record.id != null) {
       try {
-        await http.delete(
-          Uri.parse('$_baseUrl/achievements/${record.id}'),
-        );
+        await http.delete(Uri.parse('$_baseUrl/achievements/${record.id}'));
       } catch (e) {
-        print('ACHIEVEMENTS DELETE ERROR: $e');
+        debugPrint('ACHIEVEMENTS DELETE ERROR: $e');
       }
     }
     await _loadRecords();
@@ -157,121 +141,130 @@ class _AchievementsScreenState extends State<AchievementsScreen> {
     final textTheme = Theme.of(context).textTheme;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFFFF7F2),
-      appBar: AppBar(
-        title: const Text('Достижения'),
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-      ),
-      body: Column(
-        children: [
-          Expanded(
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
-              children: [
-                if (AuthState.role == 'Официант') ...[
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _TodayCard(
-                          title: 'Чаевые сегодня',
-                          value: '${_todaySum(AchievementType.tips).toStringAsFixed(0)} ₽',
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      const Expanded(child: _TodayCard(title: 'Выручка', value: '—')),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  const _TodayCard(title: 'Процент с продаж', value: '—'),
-                ] else if (AuthState.role == 'Бармен') ...[
-                  const _TodayCard(title: 'Выручка бара', value: '—'),
-                  const SizedBox(height: 12),
-                  const _TodayCard(title: 'Твой процент', value: '—'),
-                ] else if (AuthState.role == 'Менеджер' || AuthState.role == 'Управляющий') ...[
-                  const _TodayCard(title: 'Выручка бара', value: '—'),
-                  const SizedBox(height: 12),
-                  const _TodayCard(title: 'План на сегодня', value: 'нет данных'),
-                ],
-                const SizedBox(height: 16),
-
-                if (AuthState.role == 'Официант') ...[
-                  SizedBox(
-                    width: double.infinity,
-                    height: 52,
-                    child: OutlinedButton.icon(
-                      onPressed: _openKleek,
-                      icon: const Icon(Icons.open_in_new, size: 18),
-                      label: const Text('Открыть Kleek'),
+      backgroundColor: AppColors.background,
+      body: SafeArea(
+        child: Column(
+          children: [
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
+                children: [
+                  const Text(
+                    'Достижения',
+                    style: TextStyle(
+                      fontSize: 32,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -0.5,
+                      color: AppColors.text,
                     ),
                   ),
-                  const SizedBox(height: 16),
-                ],
+                  const SizedBox(height: 6),
+                  const Text(
+                    'Твои результаты и записи',
+                    style: TextStyle(color: AppColors.textMuted, fontSize: 15),
+                  ),
+                  const SizedBox(height: 24),
 
-                Text('Мои записи', style: textTheme.titleLarge),
-                const SizedBox(height: 4),
-                Text(
-                  'Процент с продаж, выручка и чаевые',
-                  style: textTheme.bodySmall,
-                ),
-                const SizedBox(height: 12),
-                if (_records.isEmpty)
-                  AppCard(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 22),
-                    radius: 24, // AppRadius.xl обычно 24, но чтобы не зависеть от импорта — ставим число
-                    child: Column(
+                  if (AuthState.role == 'Официант') ...[
+                    Row(
                       children: [
-                        Icon(
-                          Icons.workspace_premium_outlined,
-                          size: 28,
-                          color: AppColors.coral.withValues(alpha: 0.8),
+                        Expanded(
+                          child: _TodayCard(
+                            title: 'Чаевые сегодня',
+                            value: '${_todaySum(AchievementType.tips).toStringAsFixed(0)} ₽',
+                          ),
                         ),
-                        const SizedBox(height: 10),
-                        Text('Пока пусто', style: textTheme.titleMedium),
-                        const SizedBox(height: 4),
-                        Text(
-                          'Добавь процент, выручку или чаевые после смены',
-                          textAlign: TextAlign.center,
-                          style: textTheme.bodySmall,
-                        ),
+                        const SizedBox(width: 12),
+                        const Expanded(child: _TodayCard(title: 'Выручка', value: '—')),
                       ],
                     ),
-                  )
-                else
-                  ...List.generate(_records.length, (index) {
-                    return Padding(
-                      padding: const EdgeInsets.only(bottom: 10),
-                      child: _RecordCard(
-                        record: _records[index],
-                        onDelete: () => _removeRecord(index),
+                    const SizedBox(height: 12),
+                    const _TodayCard(title: 'Процент с продаж', value: '—'),
+                  ] else if (AuthState.role == 'Бармен') ...[
+                    const _TodayCard(title: 'Выручка бара', value: '—'),
+                    const SizedBox(height: 12),
+                    const _TodayCard(title: 'Твой процент', value: '—'),
+                  ] else if (AuthState.role == 'Менеджер' || AuthState.role == 'Управляющий') ...[
+                    const _TodayCard(title: 'Выручка бара', value: '—'),
+                    const SizedBox(height: 12),
+                    const _TodayCard(title: 'План на сегодня', value: 'нет данных'),
+                  ],
+
+                  const SizedBox(height: 16),
+
+                  if (AuthState.role == 'Официант') ...[
+                    SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton.icon(
+                        onPressed: _openKleek,
+                        icon: const Icon(Icons.open_in_new_rounded, size: 18),
+                        label: const Text('Открыть Kleek'),
                       ),
-                    );
-                  }),
-              ],
-            ),
-          ),
-          if (AuthState.role == 'Официант')
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
-              child: SizedBox(
-                width: double.infinity,
-                height: 52,
-                child: ElevatedButton.icon(
-                  onPressed: _addRecord,
-                  icon: const Icon(Icons.add, size: 20),
-                  label: const Text('Внести чаевые'),
-                ),
+                    ),
+                    const SizedBox(height: 20),
+                  ],
+
+                  Text('Мои записи', style: textTheme.titleLarge),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Процент с продаж, выручка и чаевые',
+                    style: textTheme.bodySmall,
+                  ),
+                  const SizedBox(height: 12),
+
+                  if (_records.isEmpty)
+                    AppCard(
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 28),
+                      child: Column(
+                        children: [
+                          Icon(
+                            Icons.workspace_premium_outlined,
+                            size: 32,
+                            color: AppColors.accent.withValues(alpha: 0.7),
+                          ),
+                          const SizedBox(height: 12),
+                          Text('Пока пусто', style: textTheme.titleMedium),
+                          const SizedBox(height: 4),
+                          Text(
+                            'Добавь процент, выручку или чаевые после смены',
+                            textAlign: TextAlign.center,
+                            style: textTheme.bodySmall,
+                          ),
+                        ],
+                      ),
+                    )
+                  else
+                    ...List.generate(_records.length, (index) {
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: _RecordCard(
+                          record: _records[index],
+                          onDelete: () => _removeRecord(index),
+                        ),
+                      );
+                    }),
+                ],
               ),
             ),
-        ],
+            if (AuthState.role == 'Официант')
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+                child: SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton.icon(
+                    onPressed: _addRecord,
+                    icon: const Icon(Icons.add_rounded, size: 20),
+                    label: const Text('Внести чаевые'),
+                  ),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }
 }
 
-// ============================================
-// МОДЕЛЬ ЗАПИСИ ДОСТИЖЕНИЯ
-// ============================================
 class _UserAchievement {
   final int? id;
   final AchievementType type;
@@ -286,9 +279,6 @@ class _UserAchievement {
   });
 }
 
-// ============================================
-// МЕТАДАННЫЕ ТИПОВ ДОСТИЖЕНИЙ
-// ============================================
 class _AchievementTypeMeta {
   final String apiName;
   final String label;
@@ -309,37 +299,31 @@ class _AchievementTypeMeta {
       apiName: 'sales_percent',
       label: 'Процент с продаж',
       unit: '%',
-      icon: Icons.percent,
-      color: AppColors.teal,
+      icon: Icons.percent_rounded,
+      color: AppColors.accent,
     ),
     AchievementType.revenue: _AchievementTypeMeta(
       apiName: 'revenue',
       label: 'Выручка',
       unit: '₽',
       icon: Icons.payments_outlined,
-      color: AppColors.coral,
+      color: AppColors.accent,
     ),
     AchievementType.tips: _AchievementTypeMeta(
       apiName: 'tips',
       label: 'Чаевые',
       unit: '₽',
       icon: Icons.volunteer_activism_outlined,
-      color: AppColors.teal,
+      color: AppColors.accent,
     ),
   };
 }
 
-// ============================================
-// КАРТОЧКА ЗАПИСИ
-// ============================================
 class _RecordCard extends StatelessWidget {
   final _UserAchievement record;
   final VoidCallback onDelete;
 
-  const _RecordCard({
-    required this.record,
-    required this.onDelete,
-  });
+  const _RecordCard({required this.record, required this.onDelete});
 
   @override
   Widget build(BuildContext context) {
@@ -350,11 +334,12 @@ class _RecordCard extends StatelessWidget {
         : '${_formatNumber(record.value)} ₽';
 
     return AppCard(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       child: Row(
         children: [
           Container(
-            width: 42,
-            height: 42,
+            width: 44,
+            height: 44,
             decoration: BoxDecoration(
               color: meta.color.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(12),
@@ -368,42 +353,60 @@ class _RecordCard extends StatelessWidget {
               children: [
                 Text(meta.label, style: textTheme.titleMedium),
                 const SizedBox(height: 2),
-                Text(_formatDate(record.createdAt), style: textTheme.bodyMedium),
+                Text(
+                  _formatDate(record.createdAt),
+                  style: textTheme.bodySmall,
+                ),
               ],
             ),
           ),
           Text(
             valueText,
-            style: textTheme.titleMedium?.copyWith(color: meta.color),
+            style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
           ),
           IconButton(
+            icon: const Icon(Icons.close_rounded, size: 18),
+            color: AppColors.textHint,
             onPressed: onDelete,
-            icon: const Icon(Icons.delete_outline, color: AppColors.iconMuted),
           ),
         ],
       ),
     );
   }
+}
 
-  static String _formatNumber(double value) {
-    if (value == value.roundToDouble()) {
-      return value.toStringAsFixed(0);
-    }
-    return value.toStringAsFixed(1);
-  }
+class _TodayCard extends StatelessWidget {
+  final String title;
+  final String value;
 
-  static String _formatDate(DateTime day) {
-    const months = [
-      '', 'января', 'февраля', 'марта', 'апреля', 'мая', 'июня',
-      'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'
-    ];
-    return '${day.day} ${months[day.month]}';
+  const _TodayCard({required this.title, required this.value});
+
+  @override
+  Widget build(BuildContext context) {
+    return AppCard(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            title,
+            style: const TextStyle(color: AppColors.textMuted, fontSize: 13),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            value,
+            style: const TextStyle(
+              fontSize: 22,
+              fontWeight: FontWeight.w700,
+              color: AppColors.text,
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }
 
-// ============================================
-// BOTTOM SHEET ДЛЯ ДОБАВЛЕНИЯ
-// ============================================
 class _AddAchievementSheet extends StatefulWidget {
   const _AddAchievementSheet();
 
@@ -412,79 +415,53 @@ class _AddAchievementSheet extends StatefulWidget {
 }
 
 class _AddAchievementSheetState extends State<_AddAchievementSheet> {
-  final TextEditingController _valueController = TextEditingController();
-  String? _error;
-
-  @override
-  void dispose() {
-    _valueController.dispose();
-    super.dispose();
-  }
-
-  void _submit() {
-    final raw = _valueController.text.trim().replaceAll(',', '.');
-    final value = double.tryParse(raw);
-
-    if (value == null || value <= 0) {
-      setState(() => _error = 'Введи значение больше 0');
-      return;
-    }
-
-    Navigator.pop(
-      context,
-      _UserAchievement(
-        type: AchievementType.tips,
-        value: value,
-        createdAt: DateTime.now(),
-      ),
-    );
-  }
+  AchievementType _type = AchievementType.tips;
+  final _controller = TextEditingController();
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+      padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Center(
-            child: Container(
-              width: 36,
-              height: 4,
-              decoration: BoxDecoration(
-                color: AppColors.line,
-                borderRadius: BorderRadius.circular(4),
-              ),
-            ),
+          const Text(
+            'Новая запись',
+            style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 16),
-          Text('Новые чаевые', style: textTheme.titleLarge),
-          const SizedBox(height: 16),
+          DropdownButtonFormField<AchievementType>(
+            initialValue: _type,
+            decoration: const InputDecoration(labelText: 'Тип'),
+            items: _AchievementTypeMeta.values.entries.map((e) {
+              return DropdownMenuItem(
+                value: e.key,
+                child: Text(e.value.label),
+              );
+            }).toList(),
+            onChanged: (v) => setState(() => _type = v ?? _type),
+          ),
+          const SizedBox(height: 12),
           TextField(
-            controller: _valueController,
+            controller: _controller,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            inputFormatters: [
-              FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
-            ],
-            decoration: InputDecoration(
-              labelText: 'Сумма чаевых',
-              suffixText: '₽',
-              errorText: _error,
-            ),
-            onChanged: (_) {
-              if (_error != null) setState(() => _error = null);
-            },
+            inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.]'))],
+            decoration: const InputDecoration(labelText: 'Значение'),
           ),
           const SizedBox(height: 20),
           SizedBox(
             width: double.infinity,
-            height: 52,
             child: ElevatedButton(
-              onPressed: _submit,
-              child: const Text('Сохранить'),
+              onPressed: () {
+                final value = double.tryParse(_controller.text.replaceAll(',', '.'));
+                if (value == null) return;
+                Navigator.pop(
+                  context,
+                  _UserAchievement(type: _type, value: value, createdAt: DateTime.now()),
+                );
+              },
+              child: const Text('Добавить'),
             ),
           ),
         ],
@@ -493,37 +470,11 @@ class _AddAchievementSheetState extends State<_AddAchievementSheet> {
   }
 }
 
-// ============================================
-// КАРТОЧКА "СЕГОДНЯ"
-// ============================================
-class _TodayCard extends StatelessWidget {
-  const _TodayCard({required this.title, required this.value});
-  final String title;
-  final String value;
+String _formatNumber(double v) {
+  if (v == v.roundToDouble()) return v.toInt().toString();
+  return v.toStringAsFixed(1);
+}
 
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(title, style: const TextStyle(color: AppColors.textMuted, fontSize: 13)),
-          const SizedBox(height: 6),
-          Text(
-            value, 
-            style: const TextStyle(
-              fontSize: 22, 
-              fontWeight: FontWeight.w800,
-              color: AppColors.text,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+String _formatDate(DateTime d) {
+  return '${d.day.toString().padLeft(2, '0')}.${d.month.toString().padLeft(2, '0')}.${d.year}';
 }

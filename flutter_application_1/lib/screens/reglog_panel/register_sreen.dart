@@ -2,14 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_application_1/screens/reglog_panel/login_screen.dart';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
-//import 'package:logging/logging.dart';
+import 'package:flutter_application_1/theme/app_colors.dart';
+
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
 
   @override
-  State<RegisterScreen> createState() {
-    return _RegisterScreenState();
-  }
+  State<RegisterScreen> createState() => _RegisterScreenState();
 }
 
 class _RegisterScreenState extends State<RegisterScreen> {
@@ -45,6 +44,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   ];
 
   static const _baseUrl = 'http://127.0.0.1:8000';
+  bool _isLoading = false;
 
   @override
   void initState() {
@@ -61,143 +61,180 @@ class _RegisterScreenState extends State<RegisterScreen> {
       setState(() {
         _bars = List<String>.from(decoded);
       });
-    } catch (_) {
-      // оставляем локальный список баров
-    }
+    } catch (_) {}
   }
 
   void _goToLoginScreen() {
     Navigator.pushReplacement(
       context,
-      MaterialPageRoute(builder: (context) {
-        return const LoginScreen();
-      }),
+      MaterialPageRoute(builder: (context) => const LoginScreen()),
     );
   }
 
-//Работа с БД НАЧАЛО
-Future<String?> registerUser() async {
-  final url = Uri.parse("$_baseUrl/register");
+  Future<String?> registerUser() async {
+    final url = Uri.parse("$_baseUrl/register");
 
-  if (_selectedRole == null) {
-    return "Выбери роль";
+    if (_selectedRole == null) return "Выбери роль";
+    if (_selectedBar == null) return "Выбери бар";
+
+    try {
+      final response = await http.post(
+        url,
+        headers: {"Content-Type": "application/json"},
+        body: jsonEncode({
+          "username": _usernameController.text.trim(),
+          "email": _emailController.text.trim(),
+          "password": _passwordController.text,
+          "employee_role": _selectedRole,
+          "bar": _selectedBar,
+        }),
+      );
+
+      if (response.statusCode == 200) return null;
+      return "Ошибка ${response.statusCode}: ${response.body}";
+    } catch (e) {
+      return "Нет связи с API: $e";
+    }
   }
-
-  if (_selectedBar == null) {
-    return "Выбери бар";
-  }
-
-  try {
-    final response = await http.post(
-      url,
-      headers: {"Content-Type": "application/json"},
-      body: jsonEncode({
-        "username": _usernameController.text.trim(),
-        "email": _emailController.text.trim(),
-        "password": _passwordController.text,
-        "employee_role": _selectedRole,
-        "bar": _selectedBar,
-      }),
-    );
-
-    if (response.statusCode == 200) return null;
-    return "Ошибка ${response.statusCode}: ${response.body}";
-  } catch (e) {
-    return "Нет связи с API: $e";
-  }
-}
-//работы с БД КОНЕЦ
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: AppColors.background,
       body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                TextField(
-                  controller: _usernameController,
-                  decoration: const InputDecoration(
-                    labelText: 'Как вас зовут',
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const SizedBox(height: 20),
+              Center(
+                child: Container(
+                  width: 72,
+                  height: 72,
+                  decoration: BoxDecoration(
+                    color: AppColors.accent.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: const Icon(
+                    Icons.person_add_rounded,
+                    size: 36,
+                    color: AppColors.accent,
                   ),
                 ),
-                const SizedBox(height: 9),
-                TextField(
-                  controller: _emailController,
-                  decoration: const InputDecoration(
-                    labelText: 'Email',
-                  ),
+              ),
+              const SizedBox(height: 24),
+              const Text(
+                'Регистрация',
+                style: TextStyle(
+                  fontSize: 32,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: -0.5,
+                  color: AppColors.text,
                 ),
-                const SizedBox(height: 9),
-                TextField(
-                  controller: _passwordController,
-                  obscureText: true,
-                  decoration: const InputDecoration(
-                    labelText: 'Password',
-                  ),
+              ),
+              const SizedBox(height: 8),
+              const Text(
+                'Создай аккаунт для доступа\nк академии',
+                style: TextStyle(
+                  fontSize: 16,
+                  height: 1.4,
+                  color: AppColors.textMuted,
                 ),
-                const SizedBox(height: 9),
-                DropdownButtonFormField<String>(
-                  initialValue: _selectedRole,
-                  isExpanded: true,
-                  decoration: const InputDecoration(
-                    labelText: 'Роль',
-                  ),
-                  items: _roles.map((role) {
-                    return DropdownMenuItem(
-                      value: role,
-                      child: Text(role),
-                    );
-                  }).toList(),
-                  onChanged: (value) {
-                    setState(() {
-                      _selectedRole = value;
-                    });
-                  },
+              ),
+              const SizedBox(height: 32),
+              TextField(
+                controller: _usernameController,
+                decoration: const InputDecoration(
+                  labelText: 'Как вас зовут',
+                  prefixIcon: Icon(Icons.person_outline),
                 ),
-                const SizedBox(height: 9),
-                DropdownButtonFormField<String>(
-                  initialValue: _selectedBar,
-                  isExpanded: true,
-                  menuMaxHeight: 320,
-                  decoration: const InputDecoration(
-                    labelText: 'Из какого вы бара',
-                  ),
-                  items: _bars.map((bar) {
-                    return DropdownMenuItem(
-                      value: bar,
-                      child: Text(bar, overflow: TextOverflow.ellipsis),
-                    );
-                  }).toList(),
-                  onChanged: (value) {
-                    setState(() {
-                      _selectedBar = value;
-                    });
-                  },
+              ),
+              const SizedBox(height: 16),
+              TextField(
+                controller: _emailController,
+                keyboardType: TextInputType.emailAddress,
+                decoration: const InputDecoration(
+                  labelText: 'Email',
+                  prefixIcon: Icon(Icons.email_outlined),
                 ),
-                const SizedBox(height: 40),
-                SizedBox(
-                  width: double.infinity,
-                  child: ElevatedButton(
-                    onPressed: () async {
-                      final error = await registerUser();
-                      if (!context.mounted) return;
-                      if (error != null) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text(error)),
-                        );
-                        return;
-                      }
-                      _goToLoginScreen();
-                    },
-                    child: const Text('Зарегистрироваться'),
-                  ),
+              ),
+              const SizedBox(height: 16),
+              TextField(
+                controller: _passwordController,
+                obscureText: true,
+                decoration: const InputDecoration(
+                  labelText: 'Пароль',
+                  prefixIcon: Icon(Icons.lock_outline),
                 ),
-              ],
-            ),
+              ),
+              const SizedBox(height: 16),
+              DropdownButtonFormField<String>(
+                initialValue: _selectedRole,
+                isExpanded: true,
+                decoration: const InputDecoration(
+                  labelText: 'Роль',
+                  prefixIcon: Icon(Icons.badge_outlined),
+                ),
+                items: _roles.map((role) {
+                  return DropdownMenuItem(value: role, child: Text(role));
+                }).toList(),
+                onChanged: (value) => setState(() => _selectedRole = value),
+              ),
+              const SizedBox(height: 16),
+              DropdownButtonFormField<String>(
+                initialValue: _selectedBar,
+                isExpanded: true,
+                menuMaxHeight: 320,
+                decoration: const InputDecoration(
+                  labelText: 'Из какого вы бара',
+                  prefixIcon: Icon(Icons.storefront_outlined),
+                ),
+                items: _bars.map((bar) {
+                  return DropdownMenuItem(
+                    value: bar,
+                    child: Text(bar, overflow: TextOverflow.ellipsis),
+                  );
+                }).toList(),
+                onChanged: (value) => setState(() => _selectedBar = value),
+              ),
+              const SizedBox(height: 32),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: _isLoading
+                      ? null
+                      : () async {
+                          setState(() => _isLoading = true);
+                          final error = await registerUser();
+                          if (!context.mounted) return;
+                          setState(() => _isLoading = false);
+                          if (error != null) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(content: Text(error)),
+                            );
+                            return;
+                          }
+                          _goToLoginScreen();
+                        },
+                  child: _isLoading
+                      ? const SizedBox(
+                          width: 22,
+                          height: 22,
+                          child: CircularProgressIndicator(strokeWidth: 2.2, color: Colors.white),
+                        )
+                      : const Text('Зарегистрироваться'),
+                ),
+              ),
+              const SizedBox(height: 16),
+              Center(
+                child: TextButton(
+                  onPressed: _goToLoginScreen,
+                  child: const Text('Уже есть аккаунт? Войти'),
+                ),
+              ),
+              const SizedBox(height: 20),
+            ],
           ),
         ),
       ),
