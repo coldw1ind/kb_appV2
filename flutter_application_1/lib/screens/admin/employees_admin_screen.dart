@@ -82,10 +82,9 @@ class _EmployeesAdminScreenState extends State<EmployeesAdminScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final visible = _visible;
     return Scaffold(
-      backgroundColor: theme.scaffoldBackgroundColor,
+      backgroundColor: AppColors.background,
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : _error != null
@@ -93,40 +92,63 @@ class _EmployeesAdminScreenState extends State<EmployeesAdminScreen> {
               : Column(
                   children: [
                     Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
+                      padding: const EdgeInsets.fromLTRB(24, 20, 24, 8),
                       child: Row(
                         children: [
                           const Expanded(
-                            child: Text('Сотрудники', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
+                            child: Text(
+                              'Сотрудники',
+                              style: TextStyle(
+                                fontSize: 28,
+                                fontWeight: FontWeight.w600,
+                                fontFamily: 'serif',
+                                color: AppColors.text,
+                              ),
+                            ),
                           ),
-                          Text('${visible.length}', style: TextStyle(color: theme.textTheme.bodySmall?.color)),
+                          Text('${visible.length}', style: const TextStyle(color: AppColors.textMuted)),
                         ],
                       ),
                     ),
                     Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
                       child: TextField(
                         onChanged: (v) => setState(() => _query = v),
                         decoration: const InputDecoration(
                           hintText: 'Поиск по имени, почте или бару',
-                          prefixIcon: Icon(Icons.search),
-                          isDense: true,
+                          prefixIcon: Icon(Icons.search_rounded, color: AppColors.textHint),
                         ),
                       ),
                     ),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 12),
                     SizedBox(
                       height: 40,
                       child: ListView(
                         scrollDirection: Axis.horizontal,
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        padding: const EdgeInsets.symmetric(horizontal: 20),
                         children: _roles.map((r) {
+                          final selected = r == _role;
                           return Padding(
                             padding: const EdgeInsets.only(right: 8),
-                            child: ChoiceChip(
-                              label: Text(r),
-                              selected: r == _role,
-                              onSelected: (_) => setState(() => _role = r),
+                            child: GestureDetector(
+                              onTap: () => setState(() => _role = r),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 16),
+                                alignment: Alignment.center,
+                                decoration: BoxDecoration(
+                                  color: selected ? AppColors.accent : AppColors.surface,
+                                  borderRadius: BorderRadius.circular(20),
+                                  border: Border.all(color: selected ? AppColors.accent : AppColors.line),
+                                ),
+                                child: Text(
+                                  r,
+                                  style: TextStyle(
+                                    color: selected ? Colors.white : AppColors.text,
+                                    fontWeight: FontWeight.w500,
+                                    fontSize: 13,
+                                  ),
+                                ),
+                              ),
                             ),
                           );
                         }).toList(),
@@ -163,7 +185,6 @@ class _EmployeesAdminScreenState extends State<EmployeesAdminScreen> {
   }
 
   Widget _card(Map<String, dynamic> p) {
-    final theme = Theme.of(context);
     final name = (p['username'] ?? '').toString();
     final role = (p['employee_role'] ?? '').toString();
     final bar = (p['bar'] ?? '').toString();
@@ -171,46 +192,52 @@ class _EmployeesAdminScreenState extends State<EmployeesAdminScreen> {
     final color = _roleColor(role);
 
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: theme.dividerColor),
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: AppShadows.subtle,
       ),
       child: Row(
         children: [
           CircleAvatar(
             radius: 26,
-            backgroundColor: color.withValues(alpha: 0.18),
+            backgroundColor: color.withOpacity(0.15),
             child: Text(
               _initials(name),
-              style: TextStyle(color: color, fontWeight: FontWeight.w800),
+              style: TextStyle(color: color, fontWeight: FontWeight.w700, fontSize: 16),
             ),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: 14),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Text(name, maxLines: 1, overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                Text(
+                  name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: AppColors.text),
+                ),
                 const SizedBox(height: 4),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                   decoration: BoxDecoration(
-                    color: color.withValues(alpha: 0.14),
+                    color: color.withOpacity(0.12),
                     borderRadius: BorderRadius.circular(10),
                   ),
-                  child: Text(role.isEmpty ? 'Без роли' : role,
-                      style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: color)),
+                  child: Text(
+                    role.isEmpty ? 'Без роли' : role,
+                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: color),
+                  ),
                 ),
                 const SizedBox(height: 6),
                 Text(
                   [if (bar.isNotEmpty) bar, if (email.isNotEmpty) email].join(' · '),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 12, color: theme.textTheme.bodySmall?.color),
+                  style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
                 ),
               ],
             ),

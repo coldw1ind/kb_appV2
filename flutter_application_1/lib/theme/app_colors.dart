@@ -11,6 +11,7 @@ class AppColors {
   static const line = Color(0xFFEDE4D8);
   static const accent = Color(0xFFC76545);
   static const accentSoft = Color(0xFFE47759);
+  static const coral = accent; // compatibility with existing code
   static const success = Color(0xFF5A8A6A);
   static const warning = Color(0xFFC49A4A);
   static const error = Color(0xFFD45C4A);

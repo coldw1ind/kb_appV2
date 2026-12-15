@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_application_1/theme/theme_controller.dart';
+import 'package:flutter_application_1/theme/app_colors.dart';
 import 'schedule_grid_screen.dart';
 import 'tests_admin_screen.dart';
 import 'employees_admin_screen.dart';
@@ -19,6 +20,10 @@ class _AdminShellState extends State<AdminShell> {
     showModalBottomSheet(
       context: context,
       showDragHandle: true,
+      backgroundColor: AppColors.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
       builder: (ctx) {
         return SafeArea(
           child: Padding(
@@ -28,8 +33,8 @@ class _AdminShellState extends State<AdminShell> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Padding(
-                  padding: EdgeInsets.fromLTRB(16, 4, 16, 8),
-                  child: Text('Тема', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                  padding: EdgeInsets.fromLTRB(16, 8, 16, 12),
+                  child: Text('Тема', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600, fontFamily: 'serif')),
                 ),
                 _themeTile(ctx, ThemeMode.system, 'Как в системе', Icons.brightness_auto, current),
                 _themeTile(ctx, ThemeMode.light, 'Светлая', Icons.light_mode_outlined, current),
@@ -45,9 +50,9 @@ class _AdminShellState extends State<AdminShell> {
   Widget _themeTile(BuildContext ctx, ThemeMode mode, String label, IconData icon, ThemeMode current) {
     final selected = mode == current;
     return ListTile(
-      leading: Icon(icon),
-      title: Text(label),
-      trailing: selected ? const Icon(Icons.check, size: 18) : null,
+      leading: Icon(icon, color: selected ? AppColors.accent : AppColors.textMuted),
+      title: Text(label, style: TextStyle(fontWeight: selected ? FontWeight.w600 : FontWeight.w500)),
+      trailing: selected ? const Icon(Icons.check, size: 18, color: AppColors.accent) : null,
       onTap: () {
         ThemeController.instance.setMode(mode);
         Navigator.pop(ctx);
@@ -64,38 +69,118 @@ class _AdminShellState extends State<AdminShell> {
     ];
 
     return Scaffold(
+      backgroundColor: AppColors.background,
       body: Row(
         children: [
-          NavigationRail(
-            selectedIndex: _index,
-            onDestinationSelected: (value) => setState(() => _index = value),
-            labelType: NavigationRailLabelType.all,
-            trailing: Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: IconButton(
-                tooltip: 'Настройки',
-                onPressed: _openThemeSettings,
-                icon: const Icon(Icons.settings_outlined),
-              ),
+          // Custom sidebar
+          Container(
+            width: 220,
+            color: AppColors.surface,
+            child: Column(
+              children: [
+                const SizedBox(height: 24),
+                const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 20),
+                  child: Row(
+                    children: [
+                      Icon(Icons.local_bar_rounded, color: AppColors.accent, size: 28),
+                      SizedBox(width: 10),
+                      Text(
+                        'Панель',
+                        style: TextStyle(
+                          fontSize: 22,
+                          fontWeight: FontWeight.w600,
+                          fontFamily: 'serif',
+                          color: AppColors.text,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 32),
+                _NavItem(
+                  icon: Icons.calendar_month_outlined,
+                  activeIcon: Icons.calendar_month,
+                  label: 'График',
+                  selected: _index == 0,
+                  onTap: () => setState(() => _index = 0),
+                ),
+                _NavItem(
+                  icon: Icons.menu_book_outlined,
+                  activeIcon: Icons.menu_book,
+                  label: 'Курсы',
+                  selected: _index == 1,
+                  onTap: () => setState(() => _index = 1),
+                ),
+                _NavItem(
+                  icon: Icons.people_outline,
+                  activeIcon: Icons.people,
+                  label: 'Сотрудники',
+                  selected: _index == 2,
+                  onTap: () => setState(() => _index = 2),
+                ),
+                const Spacer(),
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 16),
+                  child: IconButton(
+                    tooltip: 'Настройки',
+                    onPressed: _openThemeSettings,
+                    icon: const Icon(Icons.settings_outlined, color: AppColors.textMuted),
+                  ),
+                ),
+              ],
             ),
-            destinations: const [
-              NavigationRailDestination(
-                icon: Icon(Icons.calendar_month_outlined),
-                label: Text('График'),
-              ),
-              NavigationRailDestination(
-                icon: Icon(Icons.menu_book_outlined),
-                label: Text('Курсы'),
-              ),
-              NavigationRailDestination(
-                icon: Icon(Icons.people_outline),
-                label: Text('Сотрудники'),
-              ),
-            ],
           ),
-          const VerticalDivider(width: 1),
+          const VerticalDivider(width: 1, thickness: 1, color: AppColors.line),
           Expanded(child: pages[_index]),
         ],
+      ),
+    );
+  }
+}
+
+class _NavItem extends StatelessWidget {
+  final IconData icon;
+  final IconData activeIcon;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _NavItem({
+    required this.icon,
+    required this.activeIcon,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+      child: Material(
+        color: selected ? AppColors.accent.withOpacity(0.12) : Colors.transparent,
+        borderRadius: BorderRadius.circular(14),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+            child: Row(
+              children: [
+                Icon(selected ? activeIcon : icon, size: 22, color: selected ? AppColors.accent : AppColors.textMuted),
+                const SizedBox(width: 12),
+                Text(
+                  label,
+                  style: TextStyle(
+                    fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                    color: selected ? AppColors.accent : AppColors.text,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }
