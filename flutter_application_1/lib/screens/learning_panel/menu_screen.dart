@@ -131,6 +131,19 @@ class _MenuScreenState extends State<MenuScreen> {
     );
   }
 
+
+  Widget _thumb(Map<String, dynamic> item) {
+    final raw = (item['image_url'] ?? '').toString();
+    if (raw.isEmpty) {
+      return Icon(item['kind'] == 'drink' ? Icons.local_bar_outlined : Icons.restaurant_outlined, color: AppColors.accent);
+    }
+    final url = raw.startsWith('http') ? raw : '${ApiConfig.baseUrl}$raw';
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(10),
+      child: Image.network(url, width: 56, height: 56, fit: BoxFit.cover),
+    );
+  }
+
   Widget _card(Map<String, dynamic> item) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
@@ -144,7 +157,7 @@ class _MenuScreenState extends State<MenuScreen> {
             padding: const EdgeInsets.all(14),
             child: Row(
               children: [
-                Icon(item['kind'] == 'drink' ? Icons.local_bar_outlined : Icons.restaurant_outlined, color: AppColors.accent),
+                _thumb(item),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
@@ -178,6 +191,20 @@ class _MenuScreenState extends State<MenuScreen> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            if ((item['image_url'] ?? '').toString().isNotEmpty) ...[
+              ClipRRect(
+                borderRadius: BorderRadius.circular(16),
+                child: Image.network(
+                  item['image_url'].toString().startsWith('http')
+                      ? item['image_url'].toString()
+                      : '${ApiConfig.baseUrl}${item['image_url']}',
+                  height: 180,
+                  width: double.infinity,
+                  fit: BoxFit.cover,
+                ),
+              ),
+              const SizedBox(height: 12),
+            ],
             Text(item['name'].toString(), style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700, fontFamily: 'serif')),
             const SizedBox(height: 4),
             Text('${item['kind'] == 'drink' ? 'Напиток' : 'Блюдо'} · ${item['category']}',

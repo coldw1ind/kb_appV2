@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:image_picker/image_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:flutter_application_1/api/api_config.dart';
@@ -63,6 +64,7 @@ class _MenuAdminScreenState extends State<MenuAdminScreen> {
     final price = TextEditingController(text: existing?['price']?.toString() ?? '');
     final tags = TextEditingController(text: existing?['tags']?.toString() ?? '');
     var kind = existing?['kind']?.toString() ?? 'drink';
+    var imageUrl = existing?['image_url']?.toString() ?? '';
 
     final ok = await showDialog<bool>(
       context: context,
@@ -90,6 +92,38 @@ class _MenuAdminScreenState extends State<MenuAdminScreen> {
                   TextField(controller: composition, maxLines: 2, decoration: const InputDecoration(labelText: 'Состав')),
                   TextField(controller: price, decoration: const InputDecoration(labelText: 'Цена')),
                   TextField(controller: tags, decoration: const InputDecoration(labelText: 'Теги через запятую')),
+                  const SizedBox(height: 12),
+                  if (imageUrl.isNotEmpty)
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(12),
+                      child: Image.network(imageUrl.startsWith('http') ? imageUrl : '${ApiConfig.baseUrl}$imageUrl', height: 140, width: double.infinity, fit: BoxFit.cover),
+                    ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      OutlinedButton.icon(
+                        onPressed: () async {
+                          final file = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 1400, imageQuality: 80);
+                          if (file == null) return;
+                          final bytes = await file.readAsBytes();
+                          final res = await http.post(
+                            Uri.parse('${ApiConfig.baseUrl}/menu/upload'),
+                            headers: {'Content-Type': 'application/json'},
+                            body: jsonEncode({'data': base64Encode(bytes)}),
+                          );
+                          if (res.statusCode == 200) {
+                            final url = (jsonDecode(res.body)['url'] ?? '').toString();
+                            setLocal(() => imageUrl = url);
+                          }
+                        },
+                        icon: const Icon(Icons.photo_outlined),
+                        label: const Text('Фото'),
+                      ),
+                      const SizedBox(width: 8),
+                      if (imageUrl.isNotEmpty)
+                        TextButton(onPressed: () => setLocal(() => imageUrl = ''), child: const Text('Убрать')),
+                    ],
+                  ),
                 ],
               ),
             ),
@@ -111,6 +145,7 @@ class _MenuAdminScreenState extends State<MenuAdminScreen> {
       'composition': composition.text.trim(),
       'price': price.text.trim(),
       'tags': tags.text.trim(),
+      'image_url': imageUrl,
     };
     final res = existing == null
         ? await http.post(Uri.parse('${ApiConfig.baseUrl}/menu'),
@@ -211,10 +246,17 @@ class _MenuAdminScreenState extends State<MenuAdminScreen> {
                               return Card(
                                 margin: const EdgeInsets.only(bottom: 10),
                                 child: ListTile(
-                                  leading: Icon(
-                                    drink ? Icons.local_bar_outlined : Icons.restaurant_outlined,
-                                    color: AppColors.accent,
-                                  ),
+                                  leading: (item['image_url'] ?? '').toString().isNotEmpty
+                                      ? ClipRRect(
+                                          borderRadius: BorderRadius.circular(8),
+                                          child: Image.network(
+                                            (item['image_url'].toString().startsWith('http')
+                                                ? item['image_url'].toString()
+                                                : '${ApiConfig.baseUrl}${item['image_url']}'),
+                                            width: 48, height: 48, fit: BoxFit.cover,
+                                          ),
+                                        )
+                                      : Icon(drink ? Icons.local_bar_outlined : Icons.restaurant_outlined, color: AppColors.accent),
                                   title: Text(item['name'].toString(), style: const TextStyle(fontWeight: FontWeight.w700)),
                                   subtitle: Text('${drink ? 'Напиток' : 'Блюдо'} · ${item['category']}'
                                       '${(item['price'] ?? '').toString().isNotEmpty ? ' · ${item['price']}' : ''}'),

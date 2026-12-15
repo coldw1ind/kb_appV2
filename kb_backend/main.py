@@ -1,11 +1,16 @@
 # pyright: reportMissingImports=false
 from fastapi import FastAPI, HTTPException
+from fastapi.staticfiles import StaticFiles
+import os, base64, uuid
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, EmailStr
 from database import get_connection
 from datetime import date, timedelta
 
 app = FastAPI(title="App API")
+
+os.makedirs("uploads", exist_ok=True)
+app.mount("/uploads", StaticFiles(directory="uploads"), name="uploads")
 
 app.add_middleware(
     CORSMiddleware,
@@ -1405,9 +1410,11 @@ def _ensure_menu(cur):
             composition TEXT,
             price TEXT,
             tags TEXT,
+            image_url TEXT,
             created_at TIMESTAMP DEFAULT NOW()
         )
     """)
+    cur.execute("ALTER TABLE menu_items ADD COLUMN IF NOT EXISTS image_url TEXT")
 
 
 class MenuData(BaseModel):
@@ -1418,6 +1425,7 @@ class MenuData(BaseModel):
     composition: str | None = None
     price: str | None = None
     tags: str | None = None
+    image_url: str | None = None
 
 
 @app.get("/menu")
@@ -1427,7 +1435,7 @@ def get_menu(kind: str | None = None, q: str | None = None):
     try:
         _ensure_menu(cur)
         conn.commit()
-        sql = "SELECT id, kind, category, name, description, composition, price, tags FROM menu_items"
+        sql = "SELECT id, kind, category, name, description, composition, price, tags, image_url FROM menu_items"
         params = []
         where = []
         if kind and kind != "all":
@@ -1448,13 +1456,32 @@ def get_menu(kind: str | None = None, q: str | None = None):
             else:
                 items.append({
                     "id": row[0], "kind": row[1], "category": row[2], "name": row[3],
-                    "description": row[4], "composition": row[5], "price": row[6], "tags": row[7],
+                    "description": row[4], "composition": row[5], "price": row[6], "tags": row[7], "image_url": row[8] if len(row) > 8 else None,
                 })
         return {"items": items}
     finally:
         cur.close()
         conn.close()
 
+
+
+
+@app.post("/menu/upload")
+def upload_menu_image(data: dict):
+    raw = data.get("data") or ""
+    if "," in raw:
+        raw = raw.split(",", 1)[1]
+    if not raw:
+        raise HTTPException(status_code=400, detail="Нет файла")
+    try:
+        blob = base64.b64decode(raw)
+    except Exception:
+        raise HTTPException(status_code=400, detail="Битый файл")
+    name = f"{uuid.uuid4().hex}.jpg"
+    path = os.path.join("uploads", name)
+    with open(path, "wb") as f:
+        f.write(blob)
+    return {"url": f"/uploads/{name}"}
 
 @app.post("/menu")
 def create_menu(data: MenuData):
@@ -1466,10 +1493,10 @@ def create_menu(data: MenuData):
         _ensure_menu(cur)
         cur.execute(
             """
-            INSERT INTO menu_items (kind, category, name, description, composition, price, tags)
-            VALUES (%s, %s, %s, %s, %s, %s, %s) RETURNING id
+            INSERT INTO menu_items (kind, category, name, description, composition, price, tags, image_url)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s) RETURNING id
             """,
-            (data.kind, data.category.strip(), data.name.strip(), data.description, data.composition, data.price, data.tags),
+            (data.kind, data.category.strip(), data.name.strip(), data.description, data.composition, data.price, data.tags, data.image_url),
         )
         row = cur.fetchone()
         conn.commit()
@@ -1487,10 +1514,10 @@ def update_menu(item_id: int, data: MenuData):
         cur.execute(
             """
             UPDATE menu_items
-            SET kind=%s, category=%s, name=%s, description=%s, composition=%s, price=%s, tags=%s
+            SET kind=%s, category=%s, name=%s, description=%s, composition=%s, price=%s, tags=%s, image_url=%s
             WHERE id=%s
             """,
-            (data.kind, data.category.strip(), data.name.strip(), data.description, data.composition, data.price, data.tags, item_id),
+            (data.kind, data.category.strip(), data.name.strip(), data.description, data.composition, data.price, data.tags, data.image_url, item_id),
         )
         conn.commit()
         return {"ok": True}
