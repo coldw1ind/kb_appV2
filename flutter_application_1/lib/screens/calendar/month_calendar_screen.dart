@@ -5,7 +5,6 @@ import 'package:table_calendar/table_calendar.dart';
 import 'package:flutter_application_1/api/api_config.dart';
 import 'package:flutter_application_1/api/auth_state.dart';
 import 'package:flutter_application_1/screens/calendar/manager_schedule_screen.dart';
-import 'package:flutter_application_1/screens/calendar/month_or_week.dart';
 import 'package:flutter_application_1/theme/app_colors.dart';
 import 'package:flutter_application_1/widgets/app_card.dart';
 
@@ -69,12 +68,16 @@ class _CalendarScreenState extends State<CalendarScreen> {
           final parsed = DateTime.parse(item['date'].toString());
           final key = DateTime.utc(parsed.year, parsed.month, parsed.day);
           mapped.putIfAbsent(key, () => []);
-          mapped[key]!.add({
+          final entry = {
             'time': item['time'].toString(),
             'role': item['role'].toString(),
             'name': item['name'].toString(),
             'mine': userId == myId ? '1' : '0',
-          });
+          };
+          final sig = '${userId}|${item['time']}|${item['role']}';
+          final already = mapped[key]!.any((e) => '${userId}|${e['time']}|${e['role']}' == sig ||
+              (e['name'] == entry['name'] && e['time'] == entry['time'] && e['role'] == entry['role']));
+          if (!already) mapped[key]!.add(entry);
         }
       }
 
@@ -188,26 +191,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
     final isPast = selected.isBefore(DateTime(today.year, today.month, today.day));
     final mineToday = _getEventsForDay(_selectedDate).any((e) => e['mine'] == '1');
 
-    return Scaffold(
-      backgroundColor: const Color(0xFFFFF7F2),
-      appBar: AppBar(
-        title: const Text('График'),
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-      ),
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
-            child: CalendarChange(
-              isMonthView: true,
-              onViewChanged: (isMonth) {
-                if (!isMonth) widget.onSwitchToWeek();
-              },
-            ),
-          ),
-          Expanded(
-            child: RefreshIndicator(
+    return RefreshIndicator(
               onRefresh: _load,
               child: ListView(
                 children: [
@@ -359,11 +343,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                     ),
                 ],
               ),
-            ),
-          ),
-        ],
-      ),
-    );
+            );
   }
 }
 

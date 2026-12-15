@@ -4,6 +4,7 @@ import 'package:flutter_application_1/theme/app_colors.dart';
 import 'schedule_grid_screen.dart';
 import 'tests_admin_screen.dart';
 import 'employees_admin_screen.dart';
+import 'news_admin_screen.dart';
 
 class AdminShell extends StatefulWidget {
   const AdminShell({super.key});
@@ -66,6 +67,7 @@ class _AdminShellState extends State<AdminShell> {
       ScheduleGridScreen(),
       TestsAdminScreen(),
       EmployeesAdminScreen(),
+      NewsAdminScreen(),
     ];
 
     return Scaffold(
@@ -118,6 +120,13 @@ class _AdminShellState extends State<AdminShell> {
                   label: 'Сотрудники',
                   selected: _index == 2,
                   onTap: () => setState(() => _index = 2),
+                ),
+                _NavItem(
+                  icon: Icons.campaign_outlined,
+                  activeIcon: Icons.campaign,
+                  label: 'Новости',
+                  selected: _index == 3,
+                  onTap: () => setState(() => _index = 3),
                 ),
                 const Spacer(),
                 Padding(

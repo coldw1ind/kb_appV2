@@ -64,12 +64,14 @@ class _WeekCalendarScreenState extends State<WeekCalendarScreen> {
         final parsed = DateTime.parse(item['date'].toString());
         final key = _key(parsed);
         mapped.putIfAbsent(key, () => []);
-        mapped[key]!.add({
+        final entry = {
           'time': item['time'].toString(),
           'role': item['role'].toString(),
           'name': item['name'].toString(),
           'mine': userId == myId ? '1' : '0',
-        });
+        };
+        final already = mapped[key]!.any((e) => e['name'] == entry['name'] && e['time'] == entry['time'] && e['role'] == entry['role']);
+        if (!already) mapped[key]!.add(entry);
       }
 
       if (!mounted) return;
@@ -94,19 +96,8 @@ class _WeekCalendarScreenState extends State<WeekCalendarScreen> {
   @override
   Widget build(BuildContext context) {
     const names = ['', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
-    return Scaffold(
-      appBar: AppBar(title: const Text('График')),
-      body: Column(
+    return Column(
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
-            child: CalendarChange(
-              isMonthView: false,
-              onViewChanged: (isMonth) {
-                if (isMonth) widget.onSwitchToMonth();
-              },
-            ),
-          ),
           Row(
             children: [
               IconButton(
@@ -157,7 +148,7 @@ class _WeekCalendarScreenState extends State<WeekCalendarScreen> {
                   ),
           ),
         ],
-      ),
-    );
+      );
+
   }
 }

@@ -204,7 +204,16 @@ def get_shifts():
                     "role": row[4],
                     "name": row[5],
                 })
-        return {"shifts": shifts}
+        # Drop exact duplicates that can appear after re-publish
+        seen = set()
+        unique = []
+        for s in shifts:
+            sig = (s.get("user_id"), s.get("date"), s.get("time"), s.get("role"))
+            if sig in seen:
+                continue
+            seen.add(sig)
+            unique.append(s)
+        return {"shifts": unique}
     finally:
         cur.close()
         conn.close()
@@ -804,14 +813,19 @@ class SectionData(BaseModel):
 
 
 @app.get("/sections")
-def get_sections(role: str):
+def get_sections(role: str | None = None):
     conn = get_connection()
     cur = conn.cursor()
     try:
-        cur.execute(
-            "SELECT id, title, role FROM learning_sections WHERE role = %s ORDER BY id",
-            (role,),
-        )
+        if role:
+            cur.execute(
+                "SELECT id, title, role FROM learning_sections WHERE role = %s ORDER BY id",
+                (role,),
+            )
+        else:
+            cur.execute(
+                "SELECT id, title, role FROM learning_sections ORDER BY role, id"
+            )
         rows = cur.fetchall()
         return {
             "sections": [
@@ -1027,6 +1041,88 @@ def delete_test(test_id: int):
     try:
         cur.execute("DELETE FROM test_questions WHERE test_id = %s", (test_id,))
         cur.execute("DELETE FROM tests WHERE id = %s", (test_id,))
+        conn.commit()
+        return {"ok": True}
+    finally:
+        cur.close()
+        conn.close()
+
+
+def _ensure_news(cur):
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS news_posts (
+            id SERIAL PRIMARY KEY,
+            title TEXT NOT NULL,
+            body TEXT NOT NULL,
+            author TEXT,
+            created_at TIMESTAMP DEFAULT NOW()
+        )
+    """)
+
+
+@app.get("/news")
+def get_news():
+    conn = get_connection()
+    cur = conn.cursor()
+    try:
+        _ensure_news(cur)
+        conn.commit()
+        cur.execute("SELECT id, title, body, author, created_at FROM news_posts ORDER BY created_at DESC LIMIT 50")
+        rows = cur.fetchall()
+        items = []
+        for row in rows:
+            if isinstance(row, dict):
+                items.append({
+                    "id": row["id"],
+                    "title": row["title"],
+                    "body": row["body"],
+                    "author": row.get("author") or "",
+                    "created_at": str(row["created_at"]),
+                })
+            else:
+                items.append({
+                    "id": row[0],
+                    "title": row[1],
+                    "body": row[2],
+                    "author": row[3] or "",
+                    "created_at": str(row[4]),
+                })
+        return {"posts": items}
+    finally:
+        cur.close()
+        conn.close()
+
+
+class NewsData(BaseModel):
+    title: str
+    body: str
+    author: str | None = None
+
+
+@app.post("/news")
+def create_news(data: NewsData):
+    conn = get_connection()
+    cur = conn.cursor()
+    try:
+        _ensure_news(cur)
+        cur.execute(
+            "INSERT INTO news_posts (title, body, author) VALUES (%s, %s, %s) RETURNING id",
+            (data.title.strip(), data.body.strip(), data.author),
+        )
+        row = cur.fetchone()
+        conn.commit()
+        return {"ok": True, "id": row["id"] if isinstance(row, dict) else row[0]}
+    finally:
+        cur.close()
+        conn.close()
+
+
+@app.delete("/news/{post_id}")
+def delete_news(post_id: int):
+    conn = get_connection()
+    cur = conn.cursor()
+    try:
+        cur.execute("DELETE FROM news_posts WHERE id = %s", (post_id,))
         conn.commit()
         return {"ok": True}
     finally:

@@ -21,14 +21,12 @@ class _LearningScreenState extends State<LearningScreen> {
     _load();
   }
 
+  String _roleFilter = 'Все';
+  static const _roles = ['Все', 'Официант', 'Бармен', 'Менеджер', 'Управляющий'];
+
   Future<void> _load() async {
-    final role = AuthState.role;
-    if (role.isEmpty) {
-      setState(() => _loading = false);
-      return;
-    }
     try {
-      final res = await http.get(Uri.parse('http://127.0.0.1:8000/sections?role=$role'));
+      final res = await http.get(Uri.parse('http://127.0.0.1:8000/sections'));
       final body = jsonDecode(res.body) as Map<String, dynamic>;
       setState(() {
         _sections = ((body['sections'] ?? []) as List).cast<Map<String, dynamic>>();
@@ -37,6 +35,11 @@ class _LearningScreenState extends State<LearningScreen> {
     } catch (_) {
       setState(() => _loading = false);
     }
+  }
+
+  List<Map<String, dynamic>> get _visible {
+    if (_roleFilter == 'Все') return _sections;
+    return _sections.where((s) => (s['role'] ?? '').toString() == _roleFilter).toList();
   }
 
   IconData _iconFor(String title) {
@@ -88,14 +91,29 @@ class _LearningScreenState extends State<LearningScreen> {
                     'Развивай навыки. Повышай стандарты.\nВдохновляй гостей.',
                     style: TextStyle(color: AppColors.textMuted, fontSize: 15, height: 1.4),
                   ),
-                  const SizedBox(height: 24),
-                  if (_sections.isEmpty)
+                  const SizedBox(height: 16),
+                  SizedBox(
+                    height: 40,
+                    child: ListView(
+                      scrollDirection: Axis.horizontal,
+                      children: _roles.map((r) => Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: ChoiceChip(
+                          label: Text(r),
+                          selected: r == _roleFilter,
+                          onSelected: (_) => setState(() => _roleFilter = r),
+                        ),
+                      )).toList(),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  if (_visible.isEmpty)
                     const Padding(
                       padding: EdgeInsets.only(top: 60),
                       child: Center(child: Text('Пока нет разделов', style: TextStyle(color: AppColors.textMuted))),
                     )
                   else
-                    ..._sections.map((s) {
+                    ..._visible.map((s) {
                       final title = s['title'].toString();
                       return Padding(
                         padding: const EdgeInsets.only(bottom: 14),

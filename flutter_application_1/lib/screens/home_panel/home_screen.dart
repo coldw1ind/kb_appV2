@@ -18,6 +18,7 @@ class _HomeScreenState extends State<HomeScreen> {
   int _lessonsDone = 0;
   int _lessonsTotal = 0;
   List<Map<String, dynamic>> _today = [];
+  List<Map<String, dynamic>> _posts = [];
 
   @override
   void initState() {
@@ -36,6 +37,7 @@ class _HomeScreenState extends State<HomeScreen> {
       final shiftsRes = await http.get(Uri.parse('${ApiConfig.baseUrl}/shifts'));
       final coursesRes = await http.get(Uri.parse('${ApiConfig.baseUrl}/courses?user_id=$userId'));
       final peopleRes = await http.get(Uri.parse('${ApiConfig.baseUrl}/employees'));
+      final newsRes = await http.get(Uri.parse('${ApiConfig.baseUrl}/news'));
 
       final now = DateTime.now();
       final today = DateTime(now.year, now.month, now.day);
@@ -80,11 +82,17 @@ class _HomeScreenState extends State<HomeScreen> {
         }
       }
 
+      List<Map<String, dynamic>> posts = [];
+      if (newsRes.statusCode == 200) {
+        final nb = jsonDecode(newsRes.body) as Map<String, dynamic>;
+        posts = ((nb['posts'] ?? []) as List).cast<Map<String, dynamic>>();
+      }
       setState(() {
         _nextShift = next;
         _today = todayList;
         _lessonsDone = done;
         _lessonsTotal = total;
+        _posts = posts;
         _loading = false;
       });
     } catch (_) {
@@ -136,7 +144,31 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 20),
+
+                  const Text('Новости', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 10),
+                  if (_posts.isEmpty)
+                    const _Card(child: Text('Пока нет новостей', style: TextStyle(color: AppColors.textMuted)))
+                  else
+                    ..._posts.take(5).map((p) => Padding(
+                          padding: const EdgeInsets.only(bottom: 10),
+                          child: _Card(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(p['title'].toString(), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+                                const SizedBox(height: 6),
+                                Text(p['body'].toString(), style: const TextStyle(height: 1.35)),
+                                if ((p['author'] ?? '').toString().isNotEmpty) ...[
+                                  const SizedBox(height: 8),
+                                  Text(p['author'].toString(), style: const TextStyle(fontSize: 12, color: AppColors.textMuted)),
+                                ],
+                              ],
+                            ),
+                          ),
+                        )),
+                  const SizedBox(height: 16),
 
                   // Ближайшая смена
                   _Card(
