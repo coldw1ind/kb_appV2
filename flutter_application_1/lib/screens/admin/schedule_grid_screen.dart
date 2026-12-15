@@ -37,6 +37,8 @@ class _ScheduleGridScreenState extends State<ScheduleGridScreen> {
   ];
   static const _nameColumnWidth = 168.0;
   static const _dayColumnWidth = 96.0;
+  static const _targetBartenders = 2;
+  static const _targetWaiters = 3;
 
   @override
   void initState() {
@@ -687,7 +689,7 @@ class _ScheduleGridScreenState extends State<ScheduleGridScreen> {
   Widget _buildNameHeader() {
     final theme = Theme.of(context);
     return Container(
-      height: 56,
+      height: 72,
       alignment: Alignment.centerLeft,
       padding: const EdgeInsets.symmetric(horizontal: 12),
       decoration: BoxDecoration(
@@ -722,6 +724,35 @@ class _ScheduleGridScreenState extends State<ScheduleGridScreen> {
     );
   }
 
+
+  List<int> _coverageFor(DateTime day) {
+    final date = _dateKey(day);
+    var bar = 0;
+    var wait = 0;
+    for (final emp in _employees) {
+      final userId = emp['id'] as int;
+      final draft = _draftFor(userId, date);
+      final wish = _wishFor(userId, date);
+      String? role;
+      if (draft != null) {
+        role = (draft['role'] ?? emp['employee_role'] ?? '').toString();
+      } else if (wish != null && wish['wish_type'] != 'off') {
+        final st = wish['start_time']?.toString() ?? '';
+        final et = wish['end_time']?.toString() ?? '';
+        if (st.isNotEmpty && et.isNotEmpty && st != 'null' && et != 'null') {
+          role = (emp['employee_role'] ?? '').toString();
+        }
+      }
+      if (role == null || role.isEmpty) continue;
+      if (role.contains('Бар')) {
+        bar++;
+      } else if (role.contains('Офиц')) {
+        wait++;
+      }
+    }
+    return [bar, wait];
+  }
+
   Widget _buildDaysHeader(List<DateTime> days) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
@@ -729,18 +760,24 @@ class _ScheduleGridScreenState extends State<ScheduleGridScreen> {
       children: days.map((day) {
         final weekend = _isWeekend(day);
         final today = _isToday(day);
+        final cov = _coverageFor(day);
+        final bar = cov[0];
+        final wait = cov[1];
+        final short = bar < _targetBartenders || wait < _targetWaiters;
         return Container(
           width: _dayColumnWidth,
-          height: 56,
+          height: 72,
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: today
-                ? AppColors.accent.withValues(alpha: isDark ? 0.22 : 0.14)
-                : weekend
-                    ? (isDark ? const Color(0xFF2A2522) : const Color(0xFFF0EBE6))
-                    : theme.colorScheme.surface,
+            color: short
+                ? (isDark ? const Color(0xFF3D2A28) : const Color(0xFFF8E8E6))
+                : today
+                    ? AppColors.accent.withValues(alpha: isDark ? 0.22 : 0.14)
+                    : weekend
+                        ? (isDark ? const Color(0xFF2A2522) : const Color(0xFFF0EBE6))
+                        : theme.colorScheme.surface,
             border: Border(
-              bottom: BorderSide(color: today ? AppColors.accent : theme.dividerColor),
+              bottom: BorderSide(color: short ? AppColors.error : (today ? AppColors.accent : theme.dividerColor)),
               right: BorderSide(color: theme.dividerColor, width: 0.5),
             ),
           ),
@@ -759,6 +796,15 @@ class _ScheduleGridScreenState extends State<ScheduleGridScreen> {
                     fontWeight: FontWeight.w600,
                     color: weekend ? AppColors.accent : theme.textTheme.bodySmall?.color,
                   )),
+              const SizedBox(height: 2),
+              Text(
+                'Б $bar/$_targetBartenders · О $wait/$_targetWaiters',
+                style: TextStyle(
+                  fontSize: 9,
+                  fontWeight: FontWeight.w700,
+                  color: short ? AppColors.error : AppColors.success,
+                ),
+              ),
             ],
           ),
         );

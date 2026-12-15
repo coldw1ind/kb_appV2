@@ -4,15 +4,16 @@ import 'package:http/http.dart' as http;
 import 'package:flutter_application_1/api/api_config.dart';
 import 'package:flutter_application_1/theme/app_colors.dart';
 
-class MenuScreen extends StatefulWidget {
-  const MenuScreen({super.key});
+class MenuAdminScreen extends StatefulWidget {
+  const MenuAdminScreen({super.key});
 
   @override
-  State<MenuScreen> createState() => _MenuScreenState();
+  State<MenuAdminScreen> createState() => _MenuAdminScreenState();
 }
 
-class _MenuScreenState extends State<MenuScreen> {
+class _MenuAdminScreenState extends State<MenuAdminScreen> {
   bool _loading = true;
+  String? _error;
   String _kind = 'all';
   String _query = '';
   List<Map<String, dynamic>> _items = [];
@@ -24,23 +25,112 @@ class _MenuScreenState extends State<MenuScreen> {
   }
 
   Future<void> _load() async {
-    setState(() => _loading = true);
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
     try {
-      final uri = Uri.parse('${ApiConfig.baseUrl}/menu').replace(queryParameters: {
-        if (_kind != 'all') 'kind': _kind,
-        if (_query.trim().isNotEmpty) 'q': _query.trim(),
-      });
+      final params = <String, String>{};
+      if (_kind != 'all') params['kind'] = _kind;
+      if (_query.trim().isNotEmpty) params['q'] = _query.trim();
+      final uri = Uri.parse('${ApiConfig.baseUrl}/menu').replace(queryParameters: params);
       final res = await http.get(uri);
+      if (res.statusCode != 200) {
+        setState(() {
+          _error = 'Сервер ответил ${res.statusCode}. Перезапусти бэкенд.';
+          _loading = false;
+        });
+        return;
+      }
       final body = jsonDecode(res.body) as Map<String, dynamic>;
       setState(() {
         _items = ((body['items'] ?? []) as List).cast<Map<String, dynamic>>();
         _loading = false;
       });
     } catch (_) {
-      setState(() => _loading = false);
+      setState(() {
+        _error = 'Нет связи с сервером';
+        _loading = false;
+      });
     }
   }
 
+  Future<void> _edit({Map<String, dynamic>? existing}) async {
+    final name = TextEditingController(text: existing?['name']?.toString() ?? '');
+    final category = TextEditingController(text: existing?['category']?.toString() ?? '');
+    final description = TextEditingController(text: existing?['description']?.toString() ?? '');
+    final composition = TextEditingController(text: existing?['composition']?.toString() ?? '');
+    final price = TextEditingController(text: existing?['price']?.toString() ?? '');
+    final tags = TextEditingController(text: existing?['tags']?.toString() ?? '');
+    var kind = existing?['kind']?.toString() ?? 'drink';
+
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setLocal) => AlertDialog(
+          title: Text(existing == null ? 'Новая позиция' : 'Редактировать'),
+          content: SizedBox(
+            width: 480,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  DropdownButtonFormField<String>(
+                    initialValue: kind,
+                    decoration: const InputDecoration(labelText: 'Тип'),
+                    items: const [
+                      DropdownMenuItem(value: 'drink', child: Text('Напиток')),
+                      DropdownMenuItem(value: 'dish', child: Text('Блюдо')),
+                    ],
+                    onChanged: (v) => setLocal(() => kind = v ?? kind),
+                  ),
+                  TextField(controller: category, decoration: const InputDecoration(labelText: 'Категория')),
+                  TextField(controller: name, decoration: const InputDecoration(labelText: 'Название')),
+                  TextField(controller: description, maxLines: 2, decoration: const InputDecoration(labelText: 'Описание')),
+                  TextField(controller: composition, maxLines: 2, decoration: const InputDecoration(labelText: 'Состав')),
+                  TextField(controller: price, decoration: const InputDecoration(labelText: 'Цена')),
+                  TextField(controller: tags, decoration: const InputDecoration(labelText: 'Теги через запятую')),
+                ],
+              ),
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Отмена')),
+            ElevatedButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Сохранить')),
+          ],
+        ),
+      ),
+    );
+    if (ok != true || name.text.trim().isEmpty || category.text.trim().isEmpty) return;
+
+    final payload = {
+      'kind': kind,
+      'category': category.text.trim(),
+      'name': name.text.trim(),
+      'description': description.text.trim(),
+      'composition': composition.text.trim(),
+      'price': price.text.trim(),
+      'tags': tags.text.trim(),
+    };
+    final res = existing == null
+        ? await http.post(Uri.parse('${ApiConfig.baseUrl}/menu'),
+            headers: {'Content-Type': 'application/json'}, body: jsonEncode(payload))
+        : await http.put(Uri.parse('${ApiConfig.baseUrl}/menu/${existing['id']}'),
+            headers: {'Content-Type': 'application/json'}, body: jsonEncode(payload));
+    if (!mounted) return;
+    if (res.statusCode != 200) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Не сохранилось (${res.statusCode}). Перезапусти бэкенд.')),
+      );
+      return;
+    }
+    await _load();
+  }
+
+  Future<void> _delete(int id) async {
+    await http.delete(Uri.parse('${ApiConfig.baseUrl}/menu/$id'));
+    await _load();
+  }
 
   Widget _chip(String value, String label) {
     return Padding(
@@ -58,35 +148,40 @@ class _MenuScreenState extends State<MenuScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final groups = <String, List<Map<String, dynamic>>>{};
-    for (final item in _items) {
-      final key = '${item['kind']}|${item['category']}';
-      groups.putIfAbsent(key, () => []).add(item);
-    }
-
+    final theme = Theme.of(context);
     return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(
-        title: const Text('Меню', style: TextStyle(fontFamily: 'serif')),
-        backgroundColor: Colors.transparent,
-        elevation: 0,
+      backgroundColor: theme.scaffoldBackgroundColor,
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => _edit(),
+        icon: const Icon(Icons.add),
+        label: const Text('Позиция'),
       ),
       body: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
+            child: Row(
+              children: [
+                const Expanded(child: Text('База знаний', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800))),
+                Text('${_items.length}', style: TextStyle(color: theme.textTheme.bodySmall?.color)),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
             child: TextField(
               onChanged: (v) {
                 _query = v;
                 _load();
               },
               decoration: const InputDecoration(
-                hintText: 'Найти блюдо или напиток',
+                hintText: 'Поиск по названию, категории, тегам',
                 prefixIcon: Icon(Icons.search),
                 isDense: true,
               ),
             ),
           ),
+          const SizedBox(height: 8),
           SizedBox(
             height: 40,
             child: ListView(
@@ -102,111 +197,44 @@ class _MenuScreenState extends State<MenuScreen> {
           const SizedBox(height: 8),
           Expanded(
             child: _loading
-                ? const Center(child: CircularProgressIndicator(color: AppColors.accent))
-                : groups.isEmpty
-                    ? const Center(child: Text('Пока пусто', style: TextStyle(color: AppColors.textMuted)))
-                    : ListView(
-                        padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-                        children: groups.entries.map((e) {
-                          final kind = e.key.split('|').first;
-                          final category = e.key.split('|').last;
-                          return Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Padding(
-                                padding: const EdgeInsets.fromLTRB(4, 12, 4, 8),
-                                child: Text(
-                                  '${kind == 'drink' ? 'Напитки' : 'Блюда'} · $category',
-                                  style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.textMuted),
+                ? const Center(child: CircularProgressIndicator())
+                : _error != null
+                    ? Center(child: Text(_error!))
+                    : _items.isEmpty
+                        ? const Center(child: Text('Пока пусто — нажми «Позиция»'))
+                        : ListView.builder(
+                            padding: const EdgeInsets.fromLTRB(16, 4, 16, 88),
+                            itemCount: _items.length,
+                            itemBuilder: (context, i) {
+                              final item = _items[i];
+                              final drink = item['kind'] == 'drink';
+                              return Card(
+                                margin: const EdgeInsets.only(bottom: 10),
+                                child: ListTile(
+                                  leading: Icon(
+                                    drink ? Icons.local_bar_outlined : Icons.restaurant_outlined,
+                                    color: AppColors.accent,
+                                  ),
+                                  title: Text(item['name'].toString(), style: const TextStyle(fontWeight: FontWeight.w700)),
+                                  subtitle: Text('${drink ? 'Напиток' : 'Блюдо'} · ${item['category']}'
+                                      '${(item['price'] ?? '').toString().isNotEmpty ? ' · ${item['price']}' : ''}'),
+                                  trailing: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      IconButton(icon: const Icon(Icons.edit_outlined), onPressed: () => _edit(existing: item)),
+                                      IconButton(
+                                        icon: const Icon(Icons.delete_outline, color: AppColors.error),
+                                        onPressed: () => _delete(item['id'] as int),
+                                      ),
+                                    ],
+                                  ),
+                                  onTap: () => _edit(existing: item),
                                 ),
-                              ),
-                              ...e.value.map((item) => _card(item)),
-                            ],
-                          );
-                        }).toList(),
-                      ),
+                              );
+                            },
+                          ),
           ),
         ],
-      ),
-    );
-  }
-
-  Widget _card(Map<String, dynamic> item) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: Material(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(16),
-          onTap: () => _open(item),
-          child: Padding(
-            padding: const EdgeInsets.all(14),
-            child: Row(
-              children: [
-                Icon(item['kind'] == 'drink' ? Icons.local_bar_outlined : Icons.restaurant_outlined, color: AppColors.accent),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(item['name'].toString(), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
-                      if ((item['description'] ?? '').toString().isNotEmpty)
-                        Text(item['description'].toString(), maxLines: 2, overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(color: AppColors.textMuted, fontSize: 13)),
-                    ],
-                  ),
-                ),
-                if ((item['price'] ?? '').toString().isNotEmpty)
-                  Text(item['price'].toString(), style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.accent)),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  void _open(Map<String, dynamic> item) {
-    showModalBottomSheet(
-      context: context,
-      showDragHandle: true,
-      backgroundColor: AppColors.surface,
-      builder: (ctx) => Padding(
-        padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(item['name'].toString(), style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700, fontFamily: 'serif')),
-            const SizedBox(height: 4),
-            Text('${item['kind'] == 'drink' ? 'Напиток' : 'Блюдо'} · ${item['category']}',
-                style: const TextStyle(color: AppColors.textMuted)),
-            if ((item['price'] ?? '').toString().isNotEmpty) ...[
-              const SizedBox(height: 8),
-              Text(item['price'].toString(), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.accent)),
-            ],
-            if ((item['description'] ?? '').toString().isNotEmpty) ...[
-              const SizedBox(height: 14),
-              Text(item['description'].toString(), style: const TextStyle(height: 1.4)),
-            ],
-            if ((item['composition'] ?? '').toString().isNotEmpty) ...[
-              const SizedBox(height: 14),
-              const Text('Состав', style: TextStyle(fontWeight: FontWeight.w700)),
-              const SizedBox(height: 4),
-              Text(item['composition'].toString(), style: const TextStyle(height: 1.4)),
-            ],
-            if ((item['tags'] ?? '').toString().isNotEmpty) ...[
-              const SizedBox(height: 14),
-              Wrap(
-                spacing: 6,
-                children: item['tags'].toString().split(',').map((t) => t.trim()).where((t) => t.isNotEmpty).map((t) {
-                  return Chip(label: Text(t), visualDensity: VisualDensity.compact);
-                }).toList(),
-              ),
-            ],
-          ],
-        ),
       ),
     );
   }
