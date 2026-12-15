@@ -205,6 +205,42 @@ class _TestsAdminScreenState extends State<TestsAdminScreen> {
     await _load();
   }
 
+  Future<void> _showResults(_TestItem test) async {
+    final res = await http.get(Uri.parse('${ApiConfig.baseUrl}/tests/${test.id}/results'));
+    if (!mounted) return;
+    final items = res.statusCode == 200
+        ? ((jsonDecode(res.body)['results'] ?? []) as List).cast<Map<String, dynamic>>()
+        : <Map<String, dynamic>>[];
+    await showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('Результаты · ${test.title}'),
+        content: SizedBox(
+          width: 420,
+          child: items.isEmpty
+              ? const Text('Пока никто не проходил')
+              : SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: items.map((r) {
+                      final passed = r['passed'] == true;
+                      return ListTile(
+                        dense: true,
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(r['username'].toString()),
+                        subtitle: Text('${r['score']} / ${r['total']}'),
+                        trailing: Text(passed ? 'Зачёт' : 'Не зачёт',
+                            style: TextStyle(color: passed ? AppColors.success : AppColors.error, fontWeight: FontWeight.w700)),
+                      );
+                    }).toList(),
+                  ),
+                ),
+        ),
+        actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Закрыть'))],
+      ),
+    );
+  }
+
   Future<void> _deleteTest(_TestItem test) async {
     final ok = await _confirm('Удалить тест «${test.title}»?');
     if (!ok) return;
@@ -340,6 +376,11 @@ class _TestsAdminScreenState extends State<TestsAdminScreen> {
                     trailing: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
+                        IconButton(
+                          tooltip: 'Результаты',
+                          icon: const Icon(Icons.bar_chart, size: 18),
+                          onPressed: () => _showResults(t),
+                        ),
                         IconButton(
                           icon: const Icon(Icons.edit_outlined, size: 18),
                           onPressed: () => _editTest(section: section, existing: t),

@@ -774,6 +774,15 @@ def publish_period(period_id: int):
             """,
             (period_id,),
         )
+        _ensure_notifications(cur)
+        cur.execute("SELECT id FROM users")
+        user_rows = cur.fetchall()
+        for row in user_rows:
+            uid = row["id"] if isinstance(row, dict) else row[0]
+            cur.execute(
+                "INSERT INTO notifications (user_id, kind, title, body) VALUES (%s, %s, %s, %s)",
+                (uid, "schedule", "График обновлён", "Смены опубликованы. Открой календарь, чтобы увидеть свои смены."),
+            )
         conn.commit()
         return {"message": "График опубликован"}
     finally:
@@ -1110,8 +1119,17 @@ def create_news(data: NewsData):
             (data.title.strip(), data.body.strip(), data.author),
         )
         row = cur.fetchone()
+        post_id = row["id"] if isinstance(row, dict) else row[0]
+        _ensure_notifications(cur)
+        cur.execute("SELECT id FROM users")
+        for urow in cur.fetchall():
+            uid = urow["id"] if isinstance(urow, dict) else urow[0]
+            cur.execute(
+                "INSERT INTO notifications (user_id, kind, title, body) VALUES (%s, %s, %s, %s)",
+                (uid, "news", data.title.strip(), data.body.strip()[:180]),
+            )
         conn.commit()
-        return {"ok": True, "id": row["id"] if isinstance(row, dict) else row[0]}
+        return {"ok": True, "id": post_id}
     finally:
         cur.close()
         conn.close()
@@ -1123,6 +1141,252 @@ def delete_news(post_id: int):
     cur = conn.cursor()
     try:
         cur.execute("DELETE FROM news_posts WHERE id = %s", (post_id,))
+        conn.commit()
+        return {"ok": True}
+    finally:
+        cur.close()
+        conn.close()
+
+
+def _ensure_attempts(cur):
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS test_attempts (
+            id SERIAL PRIMARY KEY,
+            user_id INTEGER NOT NULL,
+            test_id INTEGER NOT NULL,
+            score INTEGER NOT NULL,
+            total INTEGER NOT NULL,
+            passed BOOLEAN NOT NULL,
+            created_at TIMESTAMP DEFAULT NOW()
+        )
+    """)
+
+
+def _ensure_notifications(cur):
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS notifications (
+            id SERIAL PRIMARY KEY,
+            user_id INTEGER NOT NULL,
+            kind TEXT NOT NULL,
+            title TEXT NOT NULL,
+            body TEXT NOT NULL,
+            read_at TIMESTAMP,
+            created_at TIMESTAMP DEFAULT NOW()
+        )
+    """)
+
+
+@app.get("/tests/{test_id}/play")
+def play_test(test_id: int):
+    """Questions without correct answers — for the employee."""
+    conn = get_connection()
+    cur = conn.cursor()
+    try:
+        cur.execute("SELECT id, title FROM tests WHERE id = %s", (test_id,))
+        test = cur.fetchone()
+        if test is None:
+            raise HTTPException(status_code=404, detail="Тест не найден")
+        cur.execute(
+            "SELECT id, question, options FROM test_questions WHERE test_id = %s ORDER BY id",
+            (test_id,),
+        )
+        questions = []
+        for row in cur.fetchall():
+            if isinstance(row, dict):
+                opts = row["options"]
+                if isinstance(opts, str):
+                    opts = opts.split("|")
+                questions.append({"id": row["id"], "question": row["question"], "options": opts})
+            else:
+                opts = row[2]
+                if isinstance(opts, str):
+                    opts = opts.split("|")
+                questions.append({"id": row[0], "question": row[1], "options": opts})
+        return {
+            "id": test["id"] if isinstance(test, dict) else test[0],
+            "title": test["title"] if isinstance(test, dict) else test[1],
+            "questions": questions,
+        }
+    finally:
+        cur.close()
+        conn.close()
+
+
+@app.post("/tests/{test_id}/submit")
+def submit_test(test_id: int, data: dict):
+    user_id = data.get("user_id")
+    answers = data.get("answers") or []  # list of selected indexes, same order as questions
+    if user_id is None:
+        raise HTTPException(status_code=400, detail="Нет пользователя")
+    conn = get_connection()
+    cur = conn.cursor()
+    try:
+        cur.execute(
+            "SELECT correct_index FROM test_questions WHERE test_id = %s ORDER BY id",
+            (test_id,),
+        )
+        rows = cur.fetchall()
+        correct = []
+        for row in rows:
+            correct.append(row["correct_index"] if isinstance(row, dict) else row[0])
+        total = len(correct)
+        score = 0
+        for i, right in enumerate(correct):
+            picked = answers[i] if i < len(answers) else None
+            if picked == right:
+                score += 1
+        passed = total > 0 and score >= max(1, int(total * 0.7))
+        _ensure_attempts(cur)
+        cur.execute(
+            "INSERT INTO test_attempts (user_id, test_id, score, total, passed) VALUES (%s, %s, %s, %s, %s)",
+            (user_id, test_id, score, total, passed),
+        )
+        conn.commit()
+        return {"score": score, "total": total, "passed": passed}
+    finally:
+        cur.close()
+        conn.close()
+
+
+@app.get("/me/attempts")
+def my_attempts(user_id: int):
+    conn = get_connection()
+    cur = conn.cursor()
+    try:
+        _ensure_attempts(cur)
+        conn.commit()
+        cur.execute(
+            """
+            SELECT test_id, MAX(score) AS best, MAX(total) AS total,
+                   BOOL_OR(passed) AS passed, COUNT(*) AS tries
+            FROM test_attempts
+            WHERE user_id = %s
+            GROUP BY test_id
+            """,
+            (user_id,),
+        )
+        items = []
+        for row in cur.fetchall():
+            if isinstance(row, dict):
+                items.append({
+                    "test_id": row["test_id"],
+                    "best": row["best"],
+                    "total": row["total"],
+                    "passed": bool(row["passed"]),
+                    "tries": row["tries"],
+                })
+            else:
+                items.append({
+                    "test_id": row[0],
+                    "best": row[1],
+                    "total": row[2],
+                    "passed": bool(row[3]),
+                    "tries": row[4],
+                })
+        return {"attempts": items}
+    finally:
+        cur.close()
+        conn.close()
+
+
+@app.get("/tests/{test_id}/results")
+def test_results(test_id: int):
+    conn = get_connection()
+    cur = conn.cursor()
+    try:
+        _ensure_attempts(cur)
+        conn.commit()
+        cur.execute(
+            """
+            SELECT a.user_id, u.username, a.score, a.total, a.passed, a.created_at
+            FROM test_attempts a
+            JOIN users u ON u.id = a.user_id
+            WHERE a.test_id = %s
+            ORDER BY a.created_at DESC
+            """,
+            (test_id,),
+        )
+        items = []
+        for row in cur.fetchall():
+            if isinstance(row, dict):
+                items.append({
+                    "user_id": row["user_id"],
+                    "username": row["username"],
+                    "score": row["score"],
+                    "total": row["total"],
+                    "passed": bool(row["passed"]),
+                    "created_at": str(row["created_at"]),
+                })
+            else:
+                items.append({
+                    "user_id": row[0],
+                    "username": row[1],
+                    "score": row[2],
+                    "total": row[3],
+                    "passed": bool(row[4]),
+                    "created_at": str(row[5]),
+                })
+        return {"results": items}
+    finally:
+        cur.close()
+        conn.close()
+
+
+@app.get("/notifications")
+def get_notifications(user_id: int):
+    conn = get_connection()
+    cur = conn.cursor()
+    try:
+        _ensure_notifications(cur)
+        conn.commit()
+        cur.execute(
+            """
+            SELECT id, kind, title, body, read_at, created_at
+            FROM notifications
+            WHERE user_id = %s
+            ORDER BY created_at DESC
+            LIMIT 40
+            """,
+            (user_id,),
+        )
+        items = []
+        for row in cur.fetchall():
+            if isinstance(row, dict):
+                items.append({
+                    "id": row["id"],
+                    "kind": row["kind"],
+                    "title": row["title"],
+                    "body": row["body"],
+                    "read": row["read_at"] is not None,
+                    "created_at": str(row["created_at"]),
+                })
+            else:
+                items.append({
+                    "id": row[0],
+                    "kind": row[1],
+                    "title": row[2],
+                    "body": row[3],
+                    "read": row[4] is not None,
+                    "created_at": str(row[5]),
+                })
+        return {"notifications": items}
+    finally:
+        cur.close()
+        conn.close()
+
+
+@app.post("/notifications/read")
+def mark_notifications_read(data: dict):
+    user_id = data.get("user_id")
+    if user_id is None:
+        raise HTTPException(status_code=400, detail="Нет пользователя")
+    conn = get_connection()
+    cur = conn.cursor()
+    try:
+        cur.execute(
+            "UPDATE notifications SET read_at = NOW() WHERE user_id = %s AND read_at IS NULL",
+            (user_id,),
+        )
         conn.commit()
         return {"ok": True}
     finally:

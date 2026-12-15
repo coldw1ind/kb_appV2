@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:flutter_application_1/api/auth_state.dart';
 import 'package:flutter_application_1/theme/app_colors.dart';
+import 'package:flutter_application_1/api/api_config.dart';
+import 'test_play_screen.dart';
 
 class LearningScreen extends StatefulWidget {
   const LearningScreen({super.key});
@@ -14,6 +16,7 @@ class LearningScreen extends StatefulWidget {
 class _LearningScreenState extends State<LearningScreen> {
   bool _loading = true;
   List<Map<String, dynamic>> _sections = [];
+  Map<int, Map<String, dynamic>> _attempts = {};
 
   @override
   void initState() {
@@ -28,8 +31,20 @@ class _LearningScreenState extends State<LearningScreen> {
     try {
       final res = await http.get(Uri.parse('http://127.0.0.1:8000/sections'));
       final body = jsonDecode(res.body) as Map<String, dynamic>;
+      final map = <int, Map<String, dynamic>>{};
+      if (AuthState.id != null) {
+        final ares = await http.get(Uri.parse('${ApiConfig.baseUrl}/me/attempts?user_id=${AuthState.id}'));
+        if (ares.statusCode == 200) {
+          final rows = (jsonDecode(ares.body)['attempts'] ?? []) as List;
+          for (final row in rows) {
+            final item = row as Map<String, dynamic>;
+            map[item['test_id'] as int] = item;
+          }
+        }
+      }
       setState(() {
         _sections = ((body['sections'] ?? []) as List).cast<Map<String, dynamic>>();
+        _attempts = map;
         _loading = false;
       });
     } catch (_) {
@@ -130,9 +145,9 @@ class _LearningScreenState extends State<LearningScreen> {
                               Navigator.push(
                                 context,
                                 MaterialPageRoute(
-                                  builder: (_) => _SectionScreen(sectionId: s['id'] as int, title: title),
+                                  builder: (_) => _SectionScreen(sectionId: s['id'] as int, title: title, attempts: _attempts),
                                 ),
-                              );
+                              ).then((_) => _load());
                             },
                             child: Row(
                               children: [
@@ -187,7 +202,8 @@ class _LearningScreenState extends State<LearningScreen> {
 class _SectionScreen extends StatefulWidget {
   final int sectionId;
   final String title;
-  const _SectionScreen({required this.sectionId, required this.title});
+  final Map<int, Map<String, dynamic>> attempts;
+  const _SectionScreen({required this.sectionId, required this.title, required this.attempts});
 
   @override
   State<_SectionScreen> createState() => _SectionScreenState();
@@ -231,13 +247,29 @@ class _SectionScreenState extends State<_SectionScreen> {
                       borderRadius: BorderRadius.circular(AppRadius.lg),
                       boxShadow: AppShadows.subtle,
                     ),
-                    child: Row(
-                      children: [
-                        const Icon(Icons.quiz_outlined, color: AppColors.accent),
-                        const SizedBox(width: 12),
-                        Expanded(child: Text(t['title'].toString(), style: const TextStyle(fontWeight: FontWeight.w600))),
-                        const Icon(Icons.chevron_right_rounded, color: AppColors.textHint),
-                      ],
+                    child: InkWell(
+                      onTap: () async {
+                        final done = await Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => TestPlayScreen(testId: t['id'] as int, title: t['title'].toString()),
+                          ),
+                        );
+                        if (done == true && context.mounted) Navigator.pop(context, true);
+                      },
+                      child: Row(
+                        children: [
+                          const Icon(Icons.quiz_outlined, color: AppColors.accent),
+                          const SizedBox(width: 12),
+                          Expanded(child: Text(t['title'].toString(), style: const TextStyle(fontWeight: FontWeight.w600))),
+                          if (widget.attempts[t['id']]?['passed'] == true)
+                            const Padding(
+                              padding: EdgeInsets.only(right: 6),
+                              child: Icon(Icons.check_circle, color: AppColors.success, size: 18),
+                            ),
+                          const Icon(Icons.chevron_right_rounded, color: AppColors.textHint),
+                        ],
+                      ),
                     ),
                   ),
                 );

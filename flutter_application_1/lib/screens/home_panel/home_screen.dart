@@ -4,6 +4,7 @@ import 'package:http/http.dart' as http;
 import 'package:flutter_application_1/api/api_config.dart';
 import 'package:flutter_application_1/api/auth_state.dart';
 import 'package:flutter_application_1/theme/app_colors.dart';
+import 'notifications_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -19,6 +20,7 @@ class _HomeScreenState extends State<HomeScreen> {
   int _lessonsTotal = 0;
   List<Map<String, dynamic>> _today = [];
   List<Map<String, dynamic>> _posts = [];
+  int _unread = 0;
 
   @override
   void initState() {
@@ -38,6 +40,7 @@ class _HomeScreenState extends State<HomeScreen> {
       final coursesRes = await http.get(Uri.parse('${ApiConfig.baseUrl}/courses?user_id=$userId'));
       final peopleRes = await http.get(Uri.parse('${ApiConfig.baseUrl}/employees'));
       final newsRes = await http.get(Uri.parse('${ApiConfig.baseUrl}/news'));
+      final notifRes = await http.get(Uri.parse('${ApiConfig.baseUrl}/notifications?user_id=$userId'));
 
       final now = DateTime.now();
       final today = DateTime(now.year, now.month, now.day);
@@ -82,10 +85,15 @@ class _HomeScreenState extends State<HomeScreen> {
         }
       }
 
-      List<Map<String, dynamic>> posts = [];
+      var posts = <Map<String, dynamic>>[];
       if (newsRes.statusCode == 200) {
         final nb = jsonDecode(newsRes.body) as Map<String, dynamic>;
         posts = ((nb['posts'] ?? []) as List).cast<Map<String, dynamic>>();
+      }
+      var unread = 0;
+      if (notifRes.statusCode == 200) {
+        final rows = (jsonDecode(notifRes.body)['notifications'] ?? []) as List;
+        unread = rows.where((n) => (n as Map)['read'] != true).length;
       }
       setState(() {
         _nextShift = next;
@@ -93,6 +101,7 @@ class _HomeScreenState extends State<HomeScreen> {
         _lessonsDone = done;
         _lessonsTotal = total;
         _posts = posts;
+        _unread = unread;
         _loading = false;
       });
     } catch (_) {
@@ -138,20 +147,36 @@ class _HomeScreenState extends State<HomeScreen> {
                           ),
                         ],
                       ),
-                      IconButton(
-                        icon: const Icon(Icons.notifications_none_rounded, color: AppColors.text),
-                        onPressed: () {},
+                      Stack(
+                        children: [
+                          IconButton(
+                            icon: const Icon(Icons.notifications_none_rounded, color: AppColors.text),
+                            onPressed: () async {
+                              await Navigator.push(context, MaterialPageRoute(builder: (_) => const NotificationsScreen()));
+                              if (mounted) _load();
+                            },
+                          ),
+                          if (_unread > 0)
+                            Positioned(
+                              right: 8,
+                              top: 8,
+                              child: Container(
+                                width: 8,
+                                height: 8,
+                                decoration: const BoxDecoration(color: AppColors.accent, shape: BoxShape.circle),
+                              ),
+                            ),
+                        ],
                       ),
                     ],
                   ),
                   const SizedBox(height: 20),
-
                   const Text('Новости', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
                   const SizedBox(height: 10),
                   if (_posts.isEmpty)
                     const _Card(child: Text('Пока нет новостей', style: TextStyle(color: AppColors.textMuted)))
                   else
-                    ..._posts.take(5).map((p) => Padding(
+                    ..._posts.take(3).map((p) => Padding(
                           padding: const EdgeInsets.only(bottom: 10),
                           child: _Card(
                             child: Column(
@@ -160,10 +185,6 @@ class _HomeScreenState extends State<HomeScreen> {
                                 Text(p['title'].toString(), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
                                 const SizedBox(height: 6),
                                 Text(p['body'].toString(), style: const TextStyle(height: 1.35)),
-                                if ((p['author'] ?? '').toString().isNotEmpty) ...[
-                                  const SizedBox(height: 8),
-                                  Text(p['author'].toString(), style: const TextStyle(fontSize: 12, color: AppColors.textMuted)),
-                                ],
                               ],
                             ),
                           ),
