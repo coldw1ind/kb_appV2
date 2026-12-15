@@ -5,6 +5,7 @@ import 'package:flutter_application_1/api/auth_state.dart';
 import 'package:flutter_application_1/theme/app_colors.dart';
 import 'package:flutter_application_1/api/api_config.dart';
 import 'test_play_screen.dart';
+import 'menu_screen.dart';
 
 class LearningScreen extends StatefulWidget {
   const LearningScreen({super.key});
@@ -91,15 +92,29 @@ class _LearningScreenState extends State<LearningScreen> {
                     ],
                   ),
                   const SizedBox(height: 12),
-                  const Text(
-                    'Обучение',
-                    style: TextStyle(
-                      fontSize: 34,
-                      fontWeight: FontWeight.w600,
-                      letterSpacing: -0.4,
-                      color: AppColors.text,
-                      fontFamily: 'serif',
-                    ),
+                  Row(
+                    children: [
+                      const Expanded(
+                        child: Text(
+                          'Обучение',
+                          style: TextStyle(
+                            fontSize: 34,
+                            fontWeight: FontWeight.w600,
+                            letterSpacing: -0.4,
+                            color: AppColors.text,
+                            fontFamily: 'serif',
+                          ),
+                        ),
+                      ),
+                      TextButton.icon(
+                        onPressed: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(builder: (_) => const MenuScreen()),
+                        ),
+                        icon: const Icon(Icons.restaurant_menu),
+                        label: const Text('Меню'),
+                      ),
+                    ],
                   ),
                   const SizedBox(height: 6),
                   const Text(

@@ -1392,3 +1392,121 @@ def mark_notifications_read(data: dict):
     finally:
         cur.close()
         conn.close()
+
+
+def _ensure_menu(cur):
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS menu_items (
+            id SERIAL PRIMARY KEY,
+            kind TEXT NOT NULL,
+            category TEXT NOT NULL,
+            name TEXT NOT NULL,
+            description TEXT,
+            composition TEXT,
+            price TEXT,
+            tags TEXT,
+            created_at TIMESTAMP DEFAULT NOW()
+        )
+    """)
+
+
+class MenuData(BaseModel):
+    kind: str
+    category: str
+    name: str
+    description: str | None = None
+    composition: str | None = None
+    price: str | None = None
+    tags: str | None = None
+
+
+@app.get("/menu")
+def get_menu(kind: str | None = None, q: str | None = None):
+    conn = get_connection()
+    cur = conn.cursor()
+    try:
+        _ensure_menu(cur)
+        conn.commit()
+        sql = "SELECT id, kind, category, name, description, composition, price, tags FROM menu_items"
+        params = []
+        where = []
+        if kind and kind != "all":
+            where.append("kind = %s")
+            params.append(kind)
+        if q:
+            where.append("(name ILIKE %s OR category ILIKE %s OR COALESCE(tags,'') ILIKE %s)")
+            like = f"%{q}%"
+            params.extend([like, like, like])
+        if where:
+            sql += " WHERE " + " AND ".join(where)
+        sql += " ORDER BY kind, category, name"
+        cur.execute(sql, params)
+        items = []
+        for row in cur.fetchall():
+            if isinstance(row, dict):
+                items.append(row)
+            else:
+                items.append({
+                    "id": row[0], "kind": row[1], "category": row[2], "name": row[3],
+                    "description": row[4], "composition": row[5], "price": row[6], "tags": row[7],
+                })
+        return {"items": items}
+    finally:
+        cur.close()
+        conn.close()
+
+
+@app.post("/menu")
+def create_menu(data: MenuData):
+    if data.kind not in ("dish", "drink"):
+        raise HTTPException(status_code=400, detail="kind must be dish or drink")
+    conn = get_connection()
+    cur = conn.cursor()
+    try:
+        _ensure_menu(cur)
+        cur.execute(
+            """
+            INSERT INTO menu_items (kind, category, name, description, composition, price, tags)
+            VALUES (%s, %s, %s, %s, %s, %s, %s) RETURNING id
+            """,
+            (data.kind, data.category.strip(), data.name.strip(), data.description, data.composition, data.price, data.tags),
+        )
+        row = cur.fetchone()
+        conn.commit()
+        return {"ok": True, "id": row["id"] if isinstance(row, dict) else row[0]}
+    finally:
+        cur.close()
+        conn.close()
+
+
+@app.put("/menu/{item_id}")
+def update_menu(item_id: int, data: MenuData):
+    conn = get_connection()
+    cur = conn.cursor()
+    try:
+        cur.execute(
+            """
+            UPDATE menu_items
+            SET kind=%s, category=%s, name=%s, description=%s, composition=%s, price=%s, tags=%s
+            WHERE id=%s
+            """,
+            (data.kind, data.category.strip(), data.name.strip(), data.description, data.composition, data.price, data.tags, item_id),
+        )
+        conn.commit()
+        return {"ok": True}
+    finally:
+        cur.close()
+        conn.close()
+
+
+@app.delete("/menu/{item_id}")
+def delete_menu(item_id: int):
+    conn = get_connection()
+    cur = conn.cursor()
+    try:
+        cur.execute("DELETE FROM menu_items WHERE id = %s", (item_id,))
+        conn.commit()
+        return {"ok": True}
+    finally:
+        cur.close()
+        conn.close()

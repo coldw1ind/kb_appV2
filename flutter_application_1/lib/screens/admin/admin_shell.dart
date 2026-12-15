@@ -5,6 +5,7 @@ import 'schedule_grid_screen.dart';
 import 'tests_admin_screen.dart';
 import 'employees_admin_screen.dart';
 import 'news_admin_screen.dart';
+import 'menu_admin_screen.dart';
 
 class AdminShell extends StatefulWidget {
   const AdminShell({super.key});
@@ -68,6 +69,7 @@ class _AdminShellState extends State<AdminShell> {
       TestsAdminScreen(),
       EmployeesAdminScreen(),
       NewsAdminScreen(),
+      MenuAdminScreen(),
     ];
 
     return Scaffold(
@@ -127,6 +129,13 @@ class _AdminShellState extends State<AdminShell> {
                   label: 'Новости',
                   selected: _index == 3,
                   onTap: () => setState(() => _index = 3),
+                ),
+                _NavItem(
+                  icon: Icons.restaurant_menu_outlined,
+                  activeIcon: Icons.restaurant_menu,
+                  label: 'Меню',
+                  selected: _index == 4,
+                  onTap: () => setState(() => _index = 4),
                 ),
                 const Spacer(),
                 Padding(
