@@ -56,7 +56,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text('Уведомления', style: TextStyle(fontFamily: 'serif')),
+        title: const Text('Уведомления', style: TextStyle(fontFamily: "Roboto")),
         backgroundColor: Colors.transparent,
         elevation: 0,
       ),
@@ -67,7 +67,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
               : ListView.separated(
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
                   itemCount: _items.length,
-                  separatorBuilder: (_, __) => const SizedBox(height: 10),
+                  separatorBuilder: (_, _) => const SizedBox(height: 10),
                   itemBuilder: (context, i) {
                     final n = _items[i];
                     final unread = n['read'] != true;

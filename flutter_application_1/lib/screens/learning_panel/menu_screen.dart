@@ -67,7 +67,7 @@ class _MenuScreenState extends State<MenuScreen> {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text('Меню', style: TextStyle(fontFamily: 'serif')),
+        title: const Text('Меню', style: TextStyle(fontFamily: "Roboto")),
         backgroundColor: Colors.transparent,
         elevation: 0,
       ),
@@ -205,7 +205,7 @@ class _MenuScreenState extends State<MenuScreen> {
               ),
               const SizedBox(height: 12),
             ],
-            Text(item['name'].toString(), style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700, fontFamily: 'serif')),
+            Text(item['name'].toString(), style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700, fontFamily: "Roboto")),
             const SizedBox(height: 4),
             Text('${item['kind'] == 'drink' ? 'Напиток' : 'Блюдо'} · ${item['category']}',
                 style: const TextStyle(color: AppColors.textMuted)),

@@ -78,7 +78,7 @@ class _PersonScreenState extends State<PersonScreen> {
             ..._week.map((item) => Padding(
                   padding: const EdgeInsets.only(bottom: 8),
                   child: ListTile(
-                    tileColor: Colors.white,
+                    tileColor: Theme.of(context).colorScheme.surface,
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                     title: Text(item['date'].toString().substring(0, 10)),
                     subtitle: Text('${item['time']} · ${item['role']}'),

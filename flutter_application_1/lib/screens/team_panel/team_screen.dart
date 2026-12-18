@@ -1,3 +1,4 @@
+import 'package:flutter_application_1/widgets/club.dart';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
@@ -32,12 +33,17 @@ class _TeamScreenState extends State<TeamScreen> {
       _error = null;
     });
     try {
-      final response = await http.get(Uri.parse('${ApiConfig.baseUrl}/employees'));
+      final response = await http.get(
+        Uri.parse('${ApiConfig.baseUrl}/employees'),
+      );
       if (response.statusCode != 200) throw Exception();
       final body = jsonDecode(response.body) as Map<String, dynamic>;
       final rows = (body['employees'] ?? []) as List<dynamic>;
       final myBar = AuthState.bar;
-      final people = rows.cast<Map<String, dynamic>>().where((p) => myBar.isEmpty || (p['bar'] ?? '').toString() == myBar).toList();
+      final people = rows
+          .cast<Map<String, dynamic>>()
+          .where((p) => myBar.isEmpty || (p['bar'] ?? '').toString() == myBar)
+          .toList();
       setState(() {
         _people = people;
         _loading = false;
@@ -56,202 +62,288 @@ class _TeamScreenState extends State<TeamScreen> {
     final list = _people.where((p) {
       final name = (p['username'] ?? '').toString();
       final role = (p['employee_role'] ?? '').toString();
-      return name.toLowerCase().contains(_query.toLowerCase()) && (_filter == 'Все' || role == _filter);
+      return name.toLowerCase().contains(_query.toLowerCase()) &&
+          (_filter == 'Все' || role == _filter);
     }).toList();
 
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
         child: _loading
-            ? const Center(child: CircularProgressIndicator(color: AppColors.accent))
+            ? const Center(
+                child: CircularProgressIndicator(color: AppColors.accent),
+              )
             : _error != null
-                ? Center(child: Text(_error!))
-                : Column(
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                const Text(
-                                  'Команда',
-                                  style: TextStyle(
-                                    fontSize: 34,
-                                    fontWeight: FontWeight.w600,
-                                    letterSpacing: -0.4,
-                                    color: AppColors.text,
-                                    fontFamily: 'serif',
+            ? Center(child: Text(_error!))
+            : Column(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const SectionTitle('Команда', Icons.groups_rounded),
+                        const SizedBox(height: 4),
+                        Text(
+                          AuthState.bar.isEmpty ? 'Все точки' : AuthState.bar,
+                          style: const TextStyle(
+                            color: AppColors.textMuted,
+                            fontSize: 14,
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        TextField(
+                          decoration: InputDecoration(
+                            hintText: 'Поиск по имени или роли...',
+                            prefixIcon: const Icon(
+                              Icons.search_rounded,
+                              color: AppColors.textHint,
+                            ),
+                            suffixIcon: const Icon(
+                              Icons.tune_rounded,
+                              color: AppColors.textHint,
+                            ),
+                          ),
+                          onChanged: (v) => setState(() => _query = v),
+                        ),
+                        const SizedBox(height: 12),
+                        SizedBox(
+                          height: 40,
+                          child: ListView.separated(
+                            scrollDirection: Axis.horizontal,
+                            itemCount: filters.length,
+                            separatorBuilder: (context, index) =>
+                                const SizedBox(width: 8),
+                            itemBuilder: (context, i) {
+                              final f = filters[i];
+                              final sel = _filter == f;
+                              return GestureDetector(
+                                onTap: () => setState(() => _filter = f),
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 16,
+                                  ),
+                                  alignment: Alignment.center,
+                                  decoration: BoxDecoration(
+                                    color: sel
+                                        ? AppColors.accent
+                                        : AppColors.surface,
+                                    borderRadius: BorderRadius.circular(20),
+                                    border: Border.all(
+                                      color: sel
+                                          ? AppColors.accent
+                                          : AppColors.line,
+                                    ),
+                                  ),
+                                  child: Text(
+                                    f,
+                                    style: TextStyle(
+                                      color: sel
+                                          ? AppColors.background
+                                          : AppColors.text,
+                                      fontWeight: FontWeight.w500,
+                                      fontSize: 13,
+                                    ),
                                   ),
                                 ),
-                                IconButton(
-                                  icon: const Icon(Icons.notifications_none_rounded),
-                                  onPressed: () {},
-                                ),
-                              ],
+                              );
+                            },
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Expanded(
+                    child: list.isEmpty
+                        ? const Center(
+                            child: Text(
+                              'Никого не нашли',
+                              style: TextStyle(color: AppColors.textMuted),
                             ),
-                            const SizedBox(height: 4),
-                            Text(
-                              AuthState.bar.isEmpty ? 'Все точки' : AuthState.bar,
-                              style: const TextStyle(color: AppColors.textMuted, fontSize: 14),
-                            ),
-                            const SizedBox(height: 16),
-                            TextField(
-                              decoration: InputDecoration(
-                                hintText: 'Поиск по имени или роли...',
-                                prefixIcon: const Icon(Icons.search_rounded, color: AppColors.textHint),
-                                suffixIcon: const Icon(Icons.tune_rounded, color: AppColors.textHint),
-                              ),
-                              onChanged: (v) => setState(() => _query = v),
-                            ),
-                            const SizedBox(height: 12),
-                            SizedBox(
-                              height: 40,
-                              child: ListView.separated(
-                                scrollDirection: Axis.horizontal,
-                                itemCount: filters.length,
-                                separatorBuilder: (context, index) => const SizedBox(width: 8),
-                                itemBuilder: (context, i) {
-                                  final f = filters[i];
-                                  final sel = _filter == f;
-                                  return GestureDetector(
-                                    onTap: () => setState(() => _filter = f),
-                                    child: Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                                      alignment: Alignment.center,
-                                      decoration: BoxDecoration(
-                                        color: sel ? AppColors.accent : AppColors.surface,
-                                        borderRadius: BorderRadius.circular(20),
-                                        border: Border.all(color: sel ? AppColors.accent : AppColors.line),
-                                      ),
-                                      child: Text(
-                                        f,
-                                        style: TextStyle(
-                                          color: sel ? Colors.white : AppColors.text,
-                                          fontWeight: FontWeight.w500,
-                                          fontSize: 13,
+                          )
+                        : ListView.separated(
+                            padding: const EdgeInsets.fromLTRB(20, 8, 20, 100),
+                            itemCount: list.length + 1,
+                            separatorBuilder: (context, index) =>
+                                const SizedBox(height: 10),
+                            itemBuilder: (context, index) {
+                              if (index == list.length) {
+                                return Container(
+                                  padding: const EdgeInsets.all(16),
+                                  decoration: BoxDecoration(
+                                    color: AppColors.surface,
+                                    borderRadius: BorderRadius.circular(
+                                      AppRadius.card,
+                                    ),
+                                    border: Border.all(color: AppColors.line),
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      Container(
+                                        width: 40,
+                                        height: 40,
+                                        decoration: BoxDecoration(
+                                          color: AppColors.accent.withValues(
+                                            alpha: 0.1,
+                                          ),
+                                          shape: BoxShape.circle,
+                                        ),
+                                        child: const Icon(
+                                          Icons.person_add_alt_1_rounded,
+                                          color: AppColors.accent,
+                                          size: 20,
                                         ),
                                       ),
-                                    ),
-                                  );
-                                },
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Expanded(
-                        child: list.isEmpty
-                            ? const Center(child: Text('Никого не нашли', style: TextStyle(color: AppColors.textMuted)))
-                            : ListView.separated(
-                                padding: const EdgeInsets.fromLTRB(20, 8, 20, 100),
-                                itemCount: list.length + 1,
-                                separatorBuilder: (context, index) => const SizedBox(height: 10),
-                                itemBuilder: (context, index) {
-                                  if (index == list.length) {
-                                    return Container(
-                                      padding: const EdgeInsets.all(16),
-                                      decoration: BoxDecoration(
-                                        color: AppColors.surface,
-                                        borderRadius: BorderRadius.circular(AppRadius.card),
-                                        border: Border.all(color: AppColors.line),
+                                      const SizedBox(width: 12),
+                                      const Expanded(
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              'Пригласить в команду',
+                                              style: TextStyle(
+                                                fontWeight: FontWeight.w600,
+                                              ),
+                                            ),
+                                            Text(
+                                              'Добавьте новых участников',
+                                              style: TextStyle(
+                                                color: AppColors.textMuted,
+                                                fontSize: 12,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
                                       ),
-                                      child: Row(
-                                        children: [
-                                          Container(
-                                            width: 40,
-                                            height: 40,
-                                            decoration: BoxDecoration(
-                                              color: AppColors.accent.withOpacity(0.1),
-                                              shape: BoxShape.circle,
-                                            ),
-                                            child: const Icon(Icons.person_add_alt_1_rounded, color: AppColors.accent, size: 20),
-                                          ),
-                                          const SizedBox(width: 12),
-                                          const Expanded(
-                                            child: Column(
-                                              crossAxisAlignment: CrossAxisAlignment.start,
-                                              children: [
-                                                Text('Пригласить в команду', style: TextStyle(fontWeight: FontWeight.w600)),
-                                                Text('Добавьте новых участников', style: TextStyle(color: AppColors.textMuted, fontSize: 12)),
-                                              ],
-                                            ),
-                                          ),
-                                          const Icon(Icons.chevron_right, color: AppColors.textHint),
-                                        ],
+                                      const Icon(
+                                        Icons.chevron_right,
+                                        color: AppColors.textHint,
+                                      ),
+                                    ],
+                                  ),
+                                );
+                              }
+                              final p = list[index];
+                              final name = (p['username'] ?? '').toString();
+                              final role = (p['employee_role'] ?? '')
+                                  .toString();
+                              final initial = name.isEmpty
+                                  ? '?'
+                                  : name[0].toUpperCase();
+
+                              return Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 16,
+                                  vertical: 14,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: AppColors.surface,
+                                  borderRadius: BorderRadius.circular(
+                                    AppRadius.lg,
+                                  ),
+                                  boxShadow: AppShadows.subtle,
+                                ),
+                                child: InkWell(
+                                  borderRadius: BorderRadius.circular(
+                                    AppRadius.lg,
+                                  ),
+                                  onTap: () {
+                                    final rawId = p['id'];
+                                    final userId = rawId is int
+                                        ? rawId
+                                        : int.tryParse('$rawId');
+                                    if (userId == null) return;
+                                    Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (_) => PersonScreen(
+                                          userId: userId,
+                                          name: name,
+                                          role: role,
+                                          bar: (p['bar'] ?? AuthState.bar)
+                                              .toString(),
+                                        ),
                                       ),
                                     );
-                                  }
-                                  final p = list[index];
-                                  final name = (p['username'] ?? '').toString();
-                                  final role = (p['employee_role'] ?? '').toString();
-                                  final initial = name.isEmpty ? '?' : name[0].toUpperCase();
-
-                                  return Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                                    decoration: BoxDecoration(
-                                      color: AppColors.surface,
-                                      borderRadius: BorderRadius.circular(AppRadius.lg),
-                                      boxShadow: AppShadows.subtle,
-                                    ),
-                                    child: InkWell(
-                                      borderRadius: BorderRadius.circular(AppRadius.lg),
-                                      onTap: () {
-                                        final rawId = p['id'];
-                                        final userId = rawId is int ? rawId : int.tryParse('$rawId');
-                                        if (userId == null) return;
-                                        Navigator.push(
-                                          context,
-                                          MaterialPageRoute(
-                                            builder: (_) => PersonScreen(
-                                              userId: userId,
-                                              name: name,
-                                              role: role,
-                                              bar: (p['bar'] ?? AuthState.bar).toString(),
-                                            ),
+                                  },
+                                  child: Row(
+                                    children: [
+                                      CircleAvatar(
+                                        radius: 24,
+                                        backgroundColor: AppColors.accent
+                                            .withValues(alpha: 0.12),
+                                        child: Text(
+                                          initial,
+                                          style: const TextStyle(
+                                            color: AppColors.accent,
+                                            fontWeight: FontWeight.w700,
+                                            fontSize: 16,
                                           ),
-                                        );
-                                      },
-                                      child: Row(
-                                        children: [
-                                          CircleAvatar(
-                                            radius: 24,
-                                            backgroundColor: AppColors.accent.withOpacity(0.12),
-                                            child: Text(initial, style: const TextStyle(color: AppColors.accent, fontWeight: FontWeight.w700, fontSize: 16)),
-                                          ),
-                                          const SizedBox(width: 14),
-                                          Expanded(
-                                            child: Column(
-                                              crossAxisAlignment: CrossAxisAlignment.start,
-                                              children: [
-                                                Text(name, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 16)),
-                                                const SizedBox(height: 2),
-                                                Text(role, style: const TextStyle(color: AppColors.accent, fontSize: 13)),
-                                                Container(
-                                                  margin: const EdgeInsets.only(top: 4),
-                                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                                                  decoration: BoxDecoration(
-                                                    color: AppColors.progressBg,
-                                                    borderRadius: BorderRadius.circular(8),
-                                                  ),
-                                                  child: Text(role, style: const TextStyle(fontSize: 11, color: AppColors.textMuted)),
-                                                ),
-                                              ],
-                                            ),
-                                          ),
-                                          Icon(Icons.star_border_rounded, color: AppColors.accent.withOpacity(0.6)),
-                                        ],
+                                        ),
                                       ),
-                                    ),
-                                  );
-                                },
-                              ),
-                      ),
-                    ],
+                                      const SizedBox(width: 14),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              name,
+                                              style: const TextStyle(
+                                                fontWeight: FontWeight.w600,
+                                                fontSize: 16,
+                                              ),
+                                            ),
+                                            const SizedBox(height: 2),
+                                            Text(
+                                              role,
+                                              style: const TextStyle(
+                                                color: AppColors.accent,
+                                                fontSize: 13,
+                                              ),
+                                            ),
+                                            Container(
+                                              margin: const EdgeInsets.only(
+                                                top: 4,
+                                              ),
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 8,
+                                                    vertical: 2,
+                                                  ),
+                                              decoration: BoxDecoration(
+                                                color: AppColors.progressBg,
+                                                borderRadius:
+                                                    BorderRadius.circular(8),
+                                              ),
+                                              child: Text(
+                                                role,
+                                                style: const TextStyle(
+                                                  fontSize: 11,
+                                                  color: AppColors.textMuted,
+                                                ),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      Icon(
+                                        Icons.star_border_rounded,
+                                        color: AppColors.accent.withValues(
+                                          alpha: 0.6,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              );
+                            },
+                          ),
                   ),
+                ],
+              ),
       ),
     );
   }

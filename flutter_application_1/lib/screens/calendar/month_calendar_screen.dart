@@ -1,3 +1,4 @@
+import 'shift_time_dialog.dart';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
@@ -75,8 +76,8 @@ class _CalendarScreenState extends State<CalendarScreen> {
             'name': item['name'].toString(),
             'mine': userId == myId ? '1' : '0',
           };
-          final sig = '${userId}|${item['time']}|${item['role']}';
-          final already = mapped[key]!.any((e) => '${userId}|${e['time']}|${e['role']}' == sig ||
+          final sig = '$userId|${item['time']}|${item['role']}';
+          final already = mapped[key]!.any((e) => '$userId|${e['time']}|${e['role']}' == sig ||
               (e['name'] == entry['name'] && e['time'] == entry['time'] && e['role'] == entry['role']));
           if (!already) mapped[key]!.add(entry);
         }
@@ -167,7 +168,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
   Future<void> _takeShift() async {
     final times = await showDialog<Map<String, String>>(
       context: context,
-      builder: (_) => const _TimeDialog(),
+      builder: (_) => const ShiftTimeDialog(),
     );
     if (times == null) return;
     await _setWish('want', start: times['start'], end: times['end']);
@@ -220,6 +221,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
   Future<void> _editLimits() async {
     final res = await http.get(Uri.parse('${ApiConfig.baseUrl}/availability?user_id=${AuthState.id}'));
     final body = jsonDecode(res.body) as Map<String, dynamic>;
+    if (!mounted) return;
     final offs = (body['off_weekdays'] ?? '').toString().split(',').where((e) => e.isNotEmpty).toSet();
     var max = body['max_per_week'] is int ? body['max_per_week'] as int : 5;
     final names = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
@@ -465,49 +467,5 @@ class _CalendarScreenState extends State<CalendarScreen> {
                 ],
               ),
             );
-  }
-}
-
-class _TimeDialog extends StatefulWidget {
-  const _TimeDialog();
-
-  @override
-  State<_TimeDialog> createState() => _TimeDialogState();
-}
-
-class _TimeDialogState extends State<_TimeDialog> {
-  final _start = TextEditingController(text: '10:00');
-  final _end = TextEditingController(text: '18:00');
-
-  @override
-  void dispose() {
-    _start.dispose();
-    _end.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AlertDialog(
-      title: const Text('Время смены'),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          TextField(controller: _start, decoration: const InputDecoration(labelText: 'Начало')),
-          const SizedBox(height: 12),
-          TextField(controller: _end, decoration: const InputDecoration(labelText: 'Конец')),
-        ],
-      ),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Отмена')),
-        TextButton(
-          onPressed: () => Navigator.pop(context, {
-            'start': _start.text.trim(),
-            'end': _end.text.trim(),
-          }),
-          child: const Text('Поставить'),
-        ),
-      ],
-    );
   }
 }

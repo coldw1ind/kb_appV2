@@ -1,3 +1,4 @@
+import 'package:flutter_application_1/widgets/club.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_application_1/theme/app_colors.dart';
@@ -31,11 +32,13 @@ class _AchievementsScreenState extends State<AchievementsScreen> {
   double _todaySum(AchievementType type) {
     final now = DateTime.now();
     return _records
-        .where((r) =>
-            r.type == type &&
-            r.createdAt.year == now.year &&
-            r.createdAt.month == now.month &&
-            r.createdAt.day == now.day)
+        .where(
+          (r) =>
+              r.type == type &&
+              r.createdAt.year == now.year &&
+              r.createdAt.month == now.month &&
+              r.createdAt.day == now.day,
+        )
         .fold(0.0, (sum, r) => sum + r.value);
   }
 
@@ -56,7 +59,9 @@ class _AchievementsScreenState extends State<AchievementsScreen> {
     if (userId == null) return;
 
     try {
-      final response = await http.get(Uri.parse('$_baseUrl/achievements?user_id=$userId'));
+      final response = await http.get(
+        Uri.parse('$_baseUrl/achievements?user_id=$userId'),
+      );
       if (response.statusCode != 200) return;
 
       final body = jsonDecode(response.body) as Map<String, dynamic>;
@@ -67,12 +72,14 @@ class _AchievementsScreenState extends State<AchievementsScreen> {
         final item = row as Map<String, dynamic>;
         final type = _typeFromApi(item['type'].toString());
         if (type == null) continue;
-        items.add(_UserAchievement(
-          id: item['id'] as int,
-          type: type,
-          value: (item['value'] as num).toDouble(),
-          createdAt: DateTime.parse(item['created_at'].toString()),
-        ));
+        items.add(
+          _UserAchievement(
+            id: item['id'] as int,
+            type: type,
+            value: (item['value'] as num).toDouble(),
+            createdAt: DateTime.parse(item['created_at'].toString()),
+          ),
+        );
       }
 
       if (!mounted) return;
@@ -98,7 +105,9 @@ class _AchievementsScreenState extends State<AchievementsScreen> {
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
       builder: (context) => Padding(
-        padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.viewInsetsOf(context).bottom,
+        ),
         child: const _AddAchievementSheet(),
       ),
     );
@@ -149,15 +158,7 @@ class _AchievementsScreenState extends State<AchievementsScreen> {
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
                 children: [
-                  const Text(
-                    'Достижения',
-                    style: TextStyle(
-                      fontSize: 32,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: -0.5,
-                      color: AppColors.text,
-                    ),
-                  ),
+                  const SectionTitle('Достижения', Icons.emoji_events_rounded),
                   const SizedBox(height: 6),
                   const Text(
                     'Твои результаты и записи',
@@ -171,11 +172,14 @@ class _AchievementsScreenState extends State<AchievementsScreen> {
                         Expanded(
                           child: _TodayCard(
                             title: 'Чаевые сегодня',
-                            value: '${_todaySum(AchievementType.tips).toStringAsFixed(0)} ₽',
+                            value:
+                                '${_todaySum(AchievementType.tips).toStringAsFixed(0)} ₽',
                           ),
                         ),
                         const SizedBox(width: 12),
-                        const Expanded(child: _TodayCard(title: 'Выручка', value: '—')),
+                        const Expanded(
+                          child: _TodayCard(title: 'Выручка', value: '—'),
+                        ),
                       ],
                     ),
                     const SizedBox(height: 12),
@@ -184,10 +188,14 @@ class _AchievementsScreenState extends State<AchievementsScreen> {
                     const _TodayCard(title: 'Выручка бара', value: '—'),
                     const SizedBox(height: 12),
                     const _TodayCard(title: 'Твой процент', value: '—'),
-                  ] else if (AuthState.role == 'Менеджер' || AuthState.role == 'Управляющий') ...[
+                  ] else if (AuthState.role == 'Менеджер' ||
+                      AuthState.role == 'Управляющий') ...[
                     const _TodayCard(title: 'Выручка бара', value: '—'),
                     const SizedBox(height: 12),
-                    const _TodayCard(title: 'План на сегодня', value: 'нет данных'),
+                    const _TodayCard(
+                      title: 'План на сегодня',
+                      value: 'нет данных',
+                    ),
                   ],
 
                   const SizedBox(height: 16),
@@ -214,7 +222,10 @@ class _AchievementsScreenState extends State<AchievementsScreen> {
 
                   if (_records.isEmpty)
                     AppCard(
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 28),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 28,
+                      ),
                       child: Column(
                         children: [
                           Icon(
@@ -353,10 +364,7 @@ class _RecordCard extends StatelessWidget {
               children: [
                 Text(meta.label, style: textTheme.titleMedium),
                 const SizedBox(height: 2),
-                Text(
-                  _formatDate(record.createdAt),
-                  style: textTheme.bodySmall,
-                ),
+                Text(_formatDate(record.createdAt), style: textTheme.bodySmall),
               ],
             ),
           ),
@@ -435,10 +443,7 @@ class _AddAchievementSheetState extends State<_AddAchievementSheet> {
             initialValue: _type,
             decoration: const InputDecoration(labelText: 'Тип'),
             items: _AchievementTypeMeta.values.entries.map((e) {
-              return DropdownMenuItem(
-                value: e.key,
-                child: Text(e.value.label),
-              );
+              return DropdownMenuItem(value: e.key, child: Text(e.value.label));
             }).toList(),
             onChanged: (v) => setState(() => _type = v ?? _type),
           ),
@@ -446,7 +451,9 @@ class _AddAchievementSheetState extends State<_AddAchievementSheet> {
           TextField(
             controller: _controller,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.]'))],
+            inputFormatters: [
+              FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
+            ],
             decoration: const InputDecoration(labelText: 'Значение'),
           ),
           const SizedBox(height: 20),
@@ -454,11 +461,17 @@ class _AddAchievementSheetState extends State<_AddAchievementSheet> {
             width: double.infinity,
             child: ElevatedButton(
               onPressed: () {
-                final value = double.tryParse(_controller.text.replaceAll(',', '.'));
+                final value = double.tryParse(
+                  _controller.text.replaceAll(',', '.'),
+                );
                 if (value == null) return;
                 Navigator.pop(
                   context,
-                  _UserAchievement(type: _type, value: value, createdAt: DateTime.now()),
+                  _UserAchievement(
+                    type: _type,
+                    value: value,
+                    createdAt: DateTime.now(),
+                  ),
                 );
               },
               child: const Text('Добавить'),

@@ -1,3 +1,4 @@
+import 'package:flutter_application_1/widgets/club.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_application_1/theme/theme_controller.dart';
 import 'package:flutter_application_1/theme/app_colors.dart';
@@ -23,7 +24,7 @@ class _AdminShellState extends State<AdminShell> {
     showModalBottomSheet(
       context: context,
       showDragHandle: true,
-      backgroundColor: AppColors.surface,
+      backgroundColor: Theme.of(context).colorScheme.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -37,7 +38,7 @@ class _AdminShellState extends State<AdminShell> {
               children: [
                 const Padding(
                   padding: EdgeInsets.fromLTRB(16, 8, 16, 12),
-                  child: Text('Тема', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600, fontFamily: 'serif')),
+                  child: Text('Тема', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600, fontFamily: "Roboto")),
                 ),
                 _themeTile(ctx, ThemeMode.system, 'Как в системе', Icons.brightness_auto, current),
                 _themeTile(ctx, ThemeMode.light, 'Светлая', Icons.light_mode_outlined, current),
@@ -53,7 +54,7 @@ class _AdminShellState extends State<AdminShell> {
   Widget _themeTile(BuildContext ctx, ThemeMode mode, String label, IconData icon, ThemeMode current) {
     final selected = mode == current;
     return ListTile(
-      leading: Icon(icon, color: selected ? AppColors.accent : AppColors.textMuted),
+      leading: Icon(icon, color: selected ? Theme.of(context).colorScheme.primary : Theme.of(context).colorScheme.onSurfaceVariant),
       title: Text(label, style: TextStyle(fontWeight: selected ? FontWeight.w600 : FontWeight.w500)),
       trailing: selected ? const Icon(Icons.check, size: 18, color: AppColors.accent) : null,
       onTap: () {
@@ -89,14 +90,14 @@ class _AdminShellState extends State<AdminShell> {
                   padding: const EdgeInsets.symmetric(horizontal: 20),
                   child: Row(
                     children: [
-                      const Icon(Icons.local_bar_rounded, color: AppColors.accent, size: 28),
+                      const Shaker(width:62),
                       const SizedBox(width: 10),
                       Text(
                         'Панель',
                         style: TextStyle(
                           fontSize: 22,
                           fontWeight: FontWeight.w600,
-                          fontFamily: 'serif',
+                          fontFamily: "Roboto",
                           color: Theme.of(context).colorScheme.onSurface,
                         ),
                       ),
@@ -152,7 +153,7 @@ class _AdminShellState extends State<AdminShell> {
                   child: IconButton(
                     tooltip: 'Настройки',
                     onPressed: _openThemeSettings,
-                    icon: const Icon(Icons.settings_outlined, color: AppColors.textMuted),
+                    icon: const Icon(Icons.settings_outlined),
                   ),
                 ),
               ],
@@ -186,7 +187,7 @@ class _NavItem extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
       child: Material(
-        color: selected ? AppColors.accent.withOpacity(0.12) : Colors.transparent,
+        color: selected ? AppColors.accent.withValues(alpha: 0.12) : Colors.transparent,
         borderRadius: BorderRadius.circular(14),
         child: InkWell(
           borderRadius: BorderRadius.circular(14),
@@ -195,13 +196,13 @@ class _NavItem extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
             child: Row(
               children: [
-                Icon(selected ? activeIcon : icon, size: 22, color: selected ? AppColors.accent : AppColors.textMuted),
+                Icon(selected ? activeIcon : icon, size: 22, color: selected ? Theme.of(context).colorScheme.primary : Theme.of(context).colorScheme.onSurfaceVariant),
                 const SizedBox(width: 12),
                 Text(
                   label,
                   style: TextStyle(
                     fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-                    color: selected ? AppColors.accent : Theme.of(context).colorScheme.onSurface,
+                    color: selected ? Theme.of(context).colorScheme.primary : Theme.of(context).colorScheme.onSurface,
                   ),
                 ),
               ],

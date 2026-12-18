@@ -547,13 +547,14 @@ class _TestEditorDialogState extends State<_TestEditorDialog> {
               ),
             ],
           ),
-          ...q.options.asMap().entries.map((e) {
+          RadioGroup<int>(
+            groupValue: q.correct,
+            onChanged: (v) => setState(() => q.correct = v ?? 0),
+            child: Column(children: q.options.asMap().entries.map((e) {
             return Row(
               children: [
                 Radio<int>(
                   value: e.key,
-                  groupValue: q.correct,
-                  onChanged: (v) => setState(() => q.correct = v ?? 0),
                 ),
                 Expanded(
                   child: TextField(
@@ -571,7 +572,8 @@ class _TestEditorDialogState extends State<_TestEditorDialog> {
                   ),
               ],
             );
-          }),
+          }).toList()),
+          ),
           Align(
             alignment: Alignment.centerLeft,
             child: TextButton(

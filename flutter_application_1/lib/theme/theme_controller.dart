@@ -5,7 +5,7 @@ class ThemeController extends ChangeNotifier {
   ThemeController._();
   static final instance = ThemeController._();
 
-  ThemeMode mode = ThemeMode.system;
+  ThemeMode mode = ThemeMode.dark;
 
   void setMode(ThemeMode value) {
     if (mode == value) return;

@@ -780,14 +780,11 @@ def publish_period(period_id: int):
             (period_id,),
         )
         _ensure_notifications(cur)
-        cur.execute("SELECT id FROM users")
-        user_rows = cur.fetchall()
-        for row in user_rows:
-            uid = row["id"] if isinstance(row, dict) else row[0]
-            cur.execute(
-                "INSERT INTO notifications (user_id, kind, title, body) VALUES (%s, %s, %s, %s)",
-                (uid, "schedule", "График обновлён", "Смены опубликованы. Открой календарь, чтобы увидеть свои смены."),
-            )
+        cur.execute(
+            "INSERT INTO notifications (user_id, kind, title, body) "
+            "SELECT id, %s, %s, %s FROM users",
+            ("schedule", "График обновлён", "Смены опубликованы. Открой календарь, чтобы увидеть свои смены."),
+        )
         conn.commit()
         return {"message": "График опубликован"}
     finally:

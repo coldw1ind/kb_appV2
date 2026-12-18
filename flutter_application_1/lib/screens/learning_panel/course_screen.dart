@@ -54,7 +54,7 @@ class _CourseScreenState extends State<CourseScreen> {
         itemBuilder: (context, index) {
           final passed = index < _done;
           return ListTile(
-            tileColor: Colors.white,
+            tileColor: Theme.of(context).colorScheme.surface,
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
             leading: Icon(passed ? Icons.check_circle : Icons.circle_outlined),
             title: Text('Урок ${index + 1}'),

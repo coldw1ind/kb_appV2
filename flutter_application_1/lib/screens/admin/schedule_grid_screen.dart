@@ -522,8 +522,8 @@ class _ScheduleGridScreenState extends State<ScheduleGridScreen> {
   Widget _statusPill(bool dirty, bool isDark) {
     final color = dirty ? AppColors.warning : AppColors.success;
     final bg = dirty
-        ? (isDark ? const Color(0xFF3D3420) : const Color(0xFFFFF4E5))
-        : (isDark ? const Color(0xFF1E3A2F) : const Color(0xFFE8F5E9));
+        ? (isDark ? const Color(0xFF5D422F) : const Color(0xFFFFF4E5))
+        : (isDark ? const Color(0xFF244942) : const Color(0xFFE8F5E9));
     return Container(
       height: 32,
       padding: const EdgeInsets.symmetric(horizontal: 10),
@@ -604,10 +604,10 @@ class _ScheduleGridScreenState extends State<ScheduleGridScreen> {
         spacing: 16,
         runSpacing: 8,
         children: [
-          _legendItem(isDark ? const Color(0xFF1E3A2F) : const Color(0xFFE8F5E9), 'Смена стоит'),
-          _legendItem(isDark ? const Color(0xFF3D3420) : const Color(0xFFFFF3E0), 'Пожелание (с временем)'),
-          _legendItem(isDark ? const Color(0xFF3D2A28) : const Color(0xFFF5E8E6), 'Выходной'),
-          _legendItem(isDark ? const Color(0xFF2A2725) : const Color(0xFFF0EDE9), 'Пусто'),
+          _legendItem(isDark ? const Color(0xFF244942) : const Color(0xFFE8F5E9), 'Смена стоит'),
+          _legendItem(isDark ? const Color(0xFF5D422F) : const Color(0xFFFFF3E0), 'Пожелание (с временем)'),
+          _legendItem(isDark ? const Color(0xFF59364F) : const Color(0xFFF5E8E6), 'Выходной'),
+          _legendItem(isDark ? const Color(0xFF3D3652) : const Color(0xFFF2EBFA), 'Пусто'),
         ],
       ),
     );
@@ -770,11 +770,11 @@ class _ScheduleGridScreenState extends State<ScheduleGridScreen> {
           alignment: Alignment.center,
           decoration: BoxDecoration(
             color: short
-                ? (isDark ? const Color(0xFF3D2A28) : const Color(0xFFF8E8E6))
+                ? (isDark ? const Color(0xFF59364F) : const Color(0xFFF8E8E6))
                 : today
                     ? AppColors.accent.withValues(alpha: isDark ? 0.22 : 0.14)
                     : weekend
-                        ? (isDark ? const Color(0xFF2A2522) : const Color(0xFFF0EBE6))
+                        ? (isDark ? const Color(0xFF3D3652) : const Color(0xFFF2EBFA))
                         : theme.colorScheme.surface,
             border: Border(
               bottom: BorderSide(color: short ? AppColors.error : (today ? AppColors.accent : theme.dividerColor)),
@@ -850,13 +850,13 @@ class _ScheduleGridScreenState extends State<ScheduleGridScreen> {
 
     Color bg = Colors.transparent;
     if (draft != null) {
-      bg = isDark ? const Color(0xFF1E3A2F) : const Color(0xFFE8F5E9);
+      bg = isDark ? const Color(0xFF244942) : const Color(0xFFE8F5E9);
     } else if (isWish) {
-      bg = isDark ? const Color(0xFF3D3420) : const Color(0xFFFFF3E0);
+      bg = isDark ? const Color(0xFF5D422F) : const Color(0xFFFFF3E0);
     } else if (isOff) {
-      bg = isDark ? const Color(0xFF3D2A28) : const Color(0xFFF5E8E6);
+      bg = isDark ? const Color(0xFF59364F) : const Color(0xFFF5E8E6);
     } else if (weekend) {
-      bg = isDark ? const Color(0xFF221F1D) : const Color(0xFFF7F4F1);
+      bg = isDark ? const Color(0xFF302B40) : const Color(0xFFFBF7FF);
     }
 
     Widget content;

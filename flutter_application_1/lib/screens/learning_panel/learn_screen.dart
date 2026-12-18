@@ -1,3 +1,4 @@
+import 'package:flutter_application_1/widgets/club.dart';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
@@ -26,7 +27,13 @@ class _LearningScreenState extends State<LearningScreen> {
   }
 
   String _roleFilter = 'Все';
-  static const _roles = ['Все', 'Официант', 'Бармен', 'Менеджер', 'Управляющий'];
+  static const _roles = [
+    'Все',
+    'Официант',
+    'Бармен',
+    'Менеджер',
+    'Управляющий',
+  ];
 
   Future<void> _load() async {
     try {
@@ -34,7 +41,9 @@ class _LearningScreenState extends State<LearningScreen> {
       final body = jsonDecode(res.body) as Map<String, dynamic>;
       final map = <int, Map<String, dynamic>>{};
       if (AuthState.id != null) {
-        final ares = await http.get(Uri.parse('${ApiConfig.baseUrl}/me/attempts?user_id=${AuthState.id}'));
+        final ares = await http.get(
+          Uri.parse('${ApiConfig.baseUrl}/me/attempts?user_id=${AuthState.id}'),
+        );
         if (ares.statusCode == 200) {
           final rows = (jsonDecode(ares.body)['attempts'] ?? []) as List;
           for (final row in rows) {
@@ -44,7 +53,8 @@ class _LearningScreenState extends State<LearningScreen> {
         }
       }
       setState(() {
-        _sections = ((body['sections'] ?? []) as List).cast<Map<String, dynamic>>();
+        _sections = ((body['sections'] ?? []) as List)
+            .cast<Map<String, dynamic>>();
         _attempts = map;
         _loading = false;
       });
@@ -55,12 +65,16 @@ class _LearningScreenState extends State<LearningScreen> {
 
   List<Map<String, dynamic>> get _visible {
     if (_roleFilter == 'Все') return _sections;
-    return _sections.where((s) => (s['role'] ?? '').toString() == _roleFilter).toList();
+    return _sections
+        .where((s) => (s['role'] ?? '').toString() == _roleFilter)
+        .toList();
   }
 
   IconData _iconFor(String title) {
     final t = title.toLowerCase();
-    if (t.contains('коктейл') || t.contains('бар')) return Icons.local_bar_outlined;
+    if (t.contains('коктейл') || t.contains('бар')) {
+      return Icons.local_bar_outlined;
+    }
     if (t.contains('сервис')) return Icons.room_service_outlined;
     if (t.contains('меню')) return Icons.restaurant_menu_outlined;
     return Icons.menu_book_outlined;
@@ -72,39 +86,16 @@ class _LearningScreenState extends State<LearningScreen> {
       backgroundColor: AppColors.background,
       body: SafeArea(
         child: _loading
-            ? const Center(child: CircularProgressIndicator(color: AppColors.accent))
+            ? const Center(
+                child: CircularProgressIndicator(color: AppColors.accent),
+              )
             : ListView(
                 padding: const EdgeInsets.fromLTRB(20, 16, 20, 100),
                 children: [
                   Row(
                     children: [
-                      const Icon(Icons.local_bar_rounded, color: AppColors.accent, size: 28),
-                      const SizedBox(width: 8),
-                      const Text(
-                        'BAR STAFF\nACADEMY',
-                        style: TextStyle(fontSize: 10, letterSpacing: 1.5, color: AppColors.textMuted, height: 1.2),
-                      ),
-                      const Spacer(),
-                      IconButton(
-                        icon: const Icon(Icons.notifications_none_rounded),
-                        onPressed: () {},
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
                       const Expanded(
-                        child: Text(
-                          'Обучение',
-                          style: TextStyle(
-                            fontSize: 34,
-                            fontWeight: FontWeight.w600,
-                            letterSpacing: -0.4,
-                            color: AppColors.text,
-                            fontFamily: 'serif',
-                          ),
-                        ),
+                        child: SectionTitle('Обучение', Icons.school_rounded),
                       ),
                       TextButton.icon(
                         onPressed: () => Navigator.push(
@@ -118,29 +109,43 @@ class _LearningScreenState extends State<LearningScreen> {
                   ),
                   const SizedBox(height: 6),
                   const Text(
-                    'Развивай навыки. Повышай стандарты.\nВдохновляй гостей.',
-                    style: TextStyle(color: AppColors.textMuted, fontSize: 15, height: 1.4),
+                    'Курсы и практика для твоей смены',
+                    style: TextStyle(
+                      color: AppColors.textMuted,
+                      fontSize: 15,
+                      height: 1.4,
+                    ),
                   ),
                   const SizedBox(height: 16),
                   SizedBox(
                     height: 40,
                     child: ListView(
                       scrollDirection: Axis.horizontal,
-                      children: _roles.map((r) => Padding(
-                        padding: const EdgeInsets.only(right: 8),
-                        child: ChoiceChip(
-                          label: Text(r),
-                          selected: r == _roleFilter,
-                          onSelected: (_) => setState(() => _roleFilter = r),
-                        ),
-                      )).toList(),
+                      children: _roles
+                          .map(
+                            (r) => Padding(
+                              padding: const EdgeInsets.only(right: 8),
+                              child: ChoiceChip(
+                                label: Text(r),
+                                selected: r == _roleFilter,
+                                onSelected: (_) =>
+                                    setState(() => _roleFilter = r),
+                              ),
+                            ),
+                          )
+                          .toList(),
                     ),
                   ),
                   const SizedBox(height: 16),
                   if (_visible.isEmpty)
                     const Padding(
                       padding: EdgeInsets.only(top: 60),
-                      child: Center(child: Text('Пока нет разделов', style: TextStyle(color: AppColors.textMuted))),
+                      child: Center(
+                        child: Text(
+                          'Пока нет разделов',
+                          style: TextStyle(color: AppColors.textMuted),
+                        ),
+                      ),
                     )
                   else
                     ..._visible.map((s) {
@@ -160,7 +165,11 @@ class _LearningScreenState extends State<LearningScreen> {
                               Navigator.push(
                                 context,
                                 MaterialPageRoute(
-                                  builder: (_) => _SectionScreen(sectionId: s['id'] as int, title: title, attempts: _attempts),
+                                  builder: (_) => _SectionScreen(
+                                    sectionId: s['id'] as int,
+                                    title: title,
+                                    attempts: _attempts,
+                                  ),
                                 ),
                               ).then((_) => _load());
                             },
@@ -170,29 +179,46 @@ class _LearningScreenState extends State<LearningScreen> {
                                   width: 56,
                                   height: 56,
                                   decoration: BoxDecoration(
-                                    color: AppColors.accent.withOpacity(0.1),
+                                    color: AppColors.accent.withValues(
+                                      alpha: 0.1,
+                                    ),
                                     borderRadius: BorderRadius.circular(16),
                                   ),
-                                  child: Icon(_iconFor(title), color: AppColors.accent, size: 26),
+                                  child: Icon(
+                                    _iconFor(title),
+                                    color: AppColors.accent,
+                                    size: 26,
+                                  ),
                                 ),
                                 const SizedBox(width: 16),
                                 Expanded(
                                   child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
                                     children: [
                                       Text(
                                         title,
-                                        style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: AppColors.text),
+                                        style: const TextStyle(
+                                          fontSize: 17,
+                                          fontWeight: FontWeight.w600,
+                                          color: AppColors.text,
+                                        ),
                                       ),
                                       const SizedBox(height: 4),
                                       Text(
                                         'Рецепты, техники, баланс вкусов',
-                                        style: TextStyle(fontSize: 13, color: AppColors.textMuted),
+                                        style: TextStyle(
+                                          fontSize: 13,
+                                          color: AppColors.textMuted,
+                                        ),
                                       ),
                                     ],
                                   ),
                                 ),
-                                const Icon(Icons.chevron_right_rounded, color: AppColors.textHint),
+                                const Icon(
+                                  Icons.chevron_right_rounded,
+                                  color: AppColors.textHint,
+                                ),
                               ],
                             ),
                           ),
@@ -204,7 +230,12 @@ class _LearningScreenState extends State<LearningScreen> {
                     child: Text(
                       'Знания делают напитки лучше.\nТы делаешь опыт незабываемым.',
                       textAlign: TextAlign.center,
-                      style: TextStyle(color: AppColors.textMuted, fontSize: 14, height: 1.4, fontStyle: FontStyle.italic),
+                      style: TextStyle(
+                        color: AppColors.textMuted,
+                        fontSize: 14,
+                        height: 1.4,
+                        fontStyle: FontStyle.italic,
+                      ),
                     ),
                   ),
                 ],
@@ -218,7 +249,11 @@ class _SectionScreen extends StatefulWidget {
   final int sectionId;
   final String title;
   final Map<int, Map<String, dynamic>> attempts;
-  const _SectionScreen({required this.sectionId, required this.title, required this.attempts});
+  const _SectionScreen({
+    required this.sectionId,
+    required this.title,
+    required this.attempts,
+  });
 
   @override
   State<_SectionScreen> createState() => _SectionScreenState();
@@ -234,9 +269,14 @@ class _SectionScreenState extends State<_SectionScreen> {
   }
 
   Future<void> _load() async {
-    final res = await http.get(Uri.parse('http://127.0.0.1:8000/tests?section_id=${widget.sectionId}'));
+    final res = await http.get(
+      Uri.parse('http://127.0.0.1:8000/tests?section_id=${widget.sectionId}'),
+    );
     final body = jsonDecode(res.body) as Map<String, dynamic>;
-    setState(() => _tests = ((body['tests'] ?? []) as List).cast<Map<String, dynamic>>());
+    setState(
+      () =>
+          _tests = ((body['tests'] ?? []) as List).cast<Map<String, dynamic>>(),
+    );
   }
 
   @override
@@ -244,19 +284,27 @@ class _SectionScreenState extends State<_SectionScreen> {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: Text(widget.title, style: const TextStyle(fontFamily: 'serif')),
+        title: Text(widget.title, style: const TextStyle(fontFamily: "Roboto")),
         backgroundColor: Colors.transparent,
         elevation: 0,
       ),
       body: _tests.isEmpty
-          ? const Center(child: Text('В разделе пока нет тестов', style: TextStyle(color: AppColors.textMuted)))
+          ? const Center(
+              child: Text(
+                'В разделе пока нет тестов',
+                style: TextStyle(color: AppColors.textMuted),
+              ),
+            )
           : ListView(
               padding: const EdgeInsets.all(20),
               children: _tests.map((t) {
                 return Padding(
                   padding: const EdgeInsets.only(bottom: 12),
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 16,
+                    ),
                     decoration: BoxDecoration(
                       color: AppColors.surface,
                       borderRadius: BorderRadius.circular(AppRadius.lg),
@@ -267,22 +315,44 @@ class _SectionScreenState extends State<_SectionScreen> {
                         final done = await Navigator.push(
                           context,
                           MaterialPageRoute(
-                            builder: (_) => TestPlayScreen(testId: t['id'] as int, title: t['title'].toString()),
+                            builder: (_) => TestPlayScreen(
+                              testId: t['id'] as int,
+                              title: t['title'].toString(),
+                            ),
                           ),
                         );
-                        if (done == true && context.mounted) Navigator.pop(context, true);
+                        if (done == true && context.mounted) {
+                          Navigator.pop(context, true);
+                        }
                       },
                       child: Row(
                         children: [
-                          const Icon(Icons.quiz_outlined, color: AppColors.accent),
+                          const Icon(
+                            Icons.quiz_outlined,
+                            color: AppColors.accent,
+                          ),
                           const SizedBox(width: 12),
-                          Expanded(child: Text(t['title'].toString(), style: const TextStyle(fontWeight: FontWeight.w600))),
+                          Expanded(
+                            child: Text(
+                              t['title'].toString(),
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
                           if (widget.attempts[t['id']]?['passed'] == true)
                             const Padding(
                               padding: EdgeInsets.only(right: 6),
-                              child: Icon(Icons.check_circle, color: AppColors.success, size: 18),
+                              child: Icon(
+                                Icons.check_circle,
+                                color: AppColors.success,
+                                size: 18,
+                              ),
                             ),
-                          const Icon(Icons.chevron_right_rounded, color: AppColors.textHint),
+                          const Icon(
+                            Icons.chevron_right_rounded,
+                            color: AppColors.textHint,
+                          ),
                         ],
                       ),
                     ),

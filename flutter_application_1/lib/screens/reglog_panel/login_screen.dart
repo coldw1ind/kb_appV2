@@ -5,9 +5,12 @@ import 'package:flutter_application_1/navigation_table.dart';
 import 'package:flutter_application_1/screens/reglog_panel/register_sreen.dart';
 import 'package:flutter_application_1/api/api_config.dart';
 import 'package:flutter_application_1/api/auth_state.dart';
-import 'package:flutter_application_1/theme/app_colors.dart';
 
 class LoginScreen extends StatefulWidget {
+  static const artwork = ResizeImage(
+    AssetImage("assets/login.png"),
+    width: 1062,
+  );
   const LoginScreen({super.key});
 
   @override
@@ -35,12 +38,14 @@ class _LoginScreenState extends State<LoginScreen> {
 
     setState(() => _isLoading = true);
     try {
-      final response = await http.post(
-        Uri.parse('${ApiConfig.baseUrl}/login'),
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({'email': email, 'password': password}),
-      );
-
+      final response = await http
+          .post(
+            Uri.parse('${ApiConfig.baseUrl}/login'),
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode({'email': email, 'password': password}),
+          )
+          .timeout(const Duration(seconds: 12));
+      if (!mounted) return;
       if (response.statusCode == 200) {
         final body = jsonDecode(response.body) as Map<String, dynamic>;
         final user = body['user'];
@@ -50,7 +55,7 @@ class _LoginScreenState extends State<LoginScreen> {
         _showMessage('Неверный email или пароль');
       }
     } catch (e) {
-      _showMessage('Нет связи с сервером');
+      if (mounted) _showMessage('Нет связи с сервером');
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
@@ -63,139 +68,230 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   void _goToMainScreen() {
-    Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const MainNavigationScreen()));
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(builder: (_) => const MainNavigationScreen()),
+    );
   }
 
   void _goToRegisterScreen() {
-    Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const RegisterScreen()));
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(builder: (_) => const RegisterScreen()),
+    );
+  }
+
+  @override
+  void dispose() {
+    _emailController.dispose();
+    _passwordController.dispose();
+    super.dispose();
+  }
+
+  static const ink = Color(0xff302b40);
+
+  Widget field(bool password) {
+    return Positioned(
+      left: 88,
+      top: password ? 484 : 441,
+      width: 216,
+      height: 37,
+      child: TextField(
+        controller: password ? _passwordController : _emailController,
+        keyboardType: password
+            ? TextInputType.visiblePassword
+            : TextInputType.emailAddress,
+        autofillHints: [
+          password ? AutofillHints.password : AutofillHints.username,
+        ],
+        textInputAction: password ? TextInputAction.done : TextInputAction.next,
+        onSubmitted: password
+            ? (_) {
+                if (!_isLoading) _login();
+              }
+            : null,
+        obscureText: password && _obscurePassword,
+        cursorColor: ink,
+        style: const TextStyle(color: ink, fontSize: 14),
+        textAlignVertical: TextAlignVertical.center,
+        decoration: InputDecoration(
+          isDense: true,
+          filled: true,
+          fillColor: const Color(0xfffaeceb),
+          enabledBorder: const OutlineInputBorder(
+            borderRadius: BorderRadius.all(Radius.circular(22)),
+            borderSide: BorderSide(color: ink, width: 2),
+          ),
+          focusedBorder: const OutlineInputBorder(
+            borderRadius: BorderRadius.all(Radius.circular(22)),
+            borderSide: BorderSide(color: Color(0xffdf6012), width: 2),
+          ),
+          contentPadding: const EdgeInsets.only(right: 10),
+          hintText: password ? 'Пароль' : 'Электронная почта',
+          hintStyle: const TextStyle(color: Color(0xff686078), fontSize: 13),
+          prefixIconConstraints: const BoxConstraints.tightFor(
+            width: 37,
+            height: 37,
+          ),
+          prefixIcon: Icon(
+            password ? Icons.lock_outline : Icons.mail_outline,
+            size: 16,
+            color: ink,
+          ),
+          suffixIconConstraints: const BoxConstraints.tightFor(
+            width: 41,
+            height: 37,
+          ),
+          suffixIcon: password
+              ? IconButton(
+                  padding: EdgeInsets.zero,
+                  tooltip: _obscurePassword
+                      ? 'Показать пароль'
+                      : 'Скрыть пароль',
+                  onPressed: () =>
+                      setState(() => _obscurePassword = !_obscurePassword),
+                  icon: Icon(
+                    _obscurePassword
+                        ? Icons.visibility_off_outlined
+                        : Icons.visibility_outlined,
+                    size: 16,
+                    color: ink,
+                  ),
+                )
+              : null,
+        ),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: ink,
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 28),
-          child: Column(
-            children: [
-              const SizedBox(height: 48),
-              // Logo
-              Container(
-                width: 72,
-                height: 72,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(color: AppColors.accent.withOpacity(0.4), width: 1.2),
-                ),
-                child: const Icon(Icons.local_bar_rounded, size: 36, color: AppColors.accent),
-              ),
-              const SizedBox(height: 12),
-              const Text(
-                'Контакт Бар',
-                style: TextStyle(
-                  fontSize: 32,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: -0.3,
-                  color: AppColors.text,
-                  fontFamily: 'serif',
-                ),
-              ),
-              const SizedBox(height: 2),
-              const Text(
-                'А К А Д Е М И Я',
-                style: TextStyle(
-                  fontSize: 11,
-                  letterSpacing: 3.2,
-                  fontWeight: FontWeight.w500,
-                  color: AppColors.textMuted,
-                ),
-              ),
-              const SizedBox(height: 40),
-              const Align(
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  'Добро пожаловать',
-                  style: TextStyle(
-                    fontSize: 32,
-                    fontWeight: FontWeight.w600,
-                    letterSpacing: -0.4,
-                    color: AppColors.text,
-                    fontFamily: 'serif',
-                  ),
-                ),
-              ),
-              const SizedBox(height: 6),
-              const Align(
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  'Академия для команды Контакт Бар',
-                  style: TextStyle(fontSize: 15, color: AppColors.textMuted),
-                ),
-              ),
-              const SizedBox(height: 32),
-              TextField(
-                controller: _emailController,
-                keyboardType: TextInputType.emailAddress,
-                decoration: InputDecoration(
-                  hintText: 'Email',
-                  prefixIcon: const Icon(Icons.mail_outline_rounded, color: AppColors.textHint),
-                ),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: _passwordController,
-                obscureText: _obscurePassword,
-                decoration: InputDecoration(
-                  hintText: 'Пароль',
-                  prefixIcon: const Icon(Icons.lock_outline_rounded, color: AppColors.textHint),
-                  suffixIcon: IconButton(
-                    icon: Icon(
-                      _obscurePassword ? Icons.visibility_outlined : Icons.visibility_off_outlined,
-                      color: AppColors.textHint,
-                    ),
-                    onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 24),
-              SizedBox(
-                width: double.infinity,
-                height: 54,
-                child: ElevatedButton(
-                  onPressed: _isLoading ? null : _login,
-                  child: _isLoading
-                      ? const SizedBox(
-                          width: 22,
-                          height: 22,
-                          child: CircularProgressIndicator(strokeWidth: 2.2, color: Colors.white),
-                        )
-                      : const Text('Войти'),
-                ),
-              ),
-              const SizedBox(height: 16),
-              TextButton(
-                onPressed: _goToRegisterScreen,
-                child: const Text(
-                  'Регистрация',
-                  style: TextStyle(color: AppColors.accent, fontWeight: FontWeight.w600, fontSize: 15),
-                ),
-              ),
-              const SizedBox(height: 32),
-              // Decorative bottom illustration area
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
+        bottom: false,
+        child: LayoutBuilder(
+          builder: (context, box) {
+            final width = box.maxWidth.clamp(340.0, 440.0);
+            final artHeight = 684 * width / 402;
+            final header = (box.maxHeight - artHeight).clamp(
+              72.0,
+              double.infinity,
+            );
+            return SingleChildScrollView(
+              child: Column(
                 children: [
-                  Icon(Icons.local_bar_rounded, size: 48, color: AppColors.accent.withOpacity(0.6)),
-                  const SizedBox(width: 12),
-                  Icon(Icons.wine_bar_rounded, size: 40, color: AppColors.accentSoft.withOpacity(0.5)),
-                  const SizedBox(width: 8),
-                  Icon(Icons.emoji_food_beverage_rounded, size: 36, color: AppColors.accent.withOpacity(0.4)),
+                  SizedBox(
+                    height: header,
+                    child: const Align(
+                      alignment: Alignment(0, 0.55),
+                      child: Text(
+                        'КОНТАКТ БАР',
+                        style: TextStyle(
+                          color: Color(0xfffff4e8),
+                          fontSize: 28,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ),
+                  Center(
+                    child: SizedBox(
+                      width: width,
+                      child: FittedBox(
+                        child: SizedBox(
+                          width: 402,
+                          height: 684,
+                          child: AutofillGroup(
+                            child: Stack(
+                              children: [
+                                Positioned(
+                                  left: 24,
+                                  top: 0,
+                                  width: 354,
+                                  height: 684,
+                                  child: const Image(
+                                    image: LoginScreen.artwork,
+                                    fit: BoxFit.fill,
+                                    excludeFromSemantics: true,
+                                  ),
+                                ),
+                                // Coordinates in the original 402 x 874 design, offset by the header.
+                                Transform.translate(
+                                  offset: const Offset(0, -190),
+                                  child: Stack(
+                                    clipBehavior: Clip.none,
+                                    children: [
+                                      field(false),
+                                      field(true),
+                                      Positioned(
+                                        left: 89,
+                                        top: 526,
+                                        width: 216,
+                                        height: 37,
+                                        child: FilledButton(
+                                          style: FilledButton.styleFrom(
+                                            backgroundColor: const Color(
+                                              0xfffc8532,
+                                            ),
+                                            foregroundColor: ink,
+                                            disabledBackgroundColor:
+                                                const Color(0xfffc8532),
+                                            side: const BorderSide(
+                                              color: ink,
+                                              width: 2,
+                                            ),
+                                          ),
+                                          onPressed: _isLoading ? null : _login,
+                                          child: _isLoading
+                                              ? const SizedBox.square(
+                                                  dimension: 17,
+                                                  child:
+                                                      CircularProgressIndicator(
+                                                        color: ink,
+                                                        strokeWidth: 2,
+                                                      ),
+                                                )
+                                              : const Text(
+                                                  'Войти',
+                                                  style: TextStyle(
+                                                    fontWeight: FontWeight.bold,
+                                                  ),
+                                                ),
+                                        ),
+                                      ),
+                                      Positioned(
+                                        left: 89,
+                                        top: 563,
+                                        width: 216,
+                                        height: 38,
+                                        child: TextButton(
+                                          style: TextButton.styleFrom(
+                                            foregroundColor: ink,
+                                          ),
+                                          onPressed: _isLoading
+                                              ? null
+                                              : _goToRegisterScreen,
+                                          child: const Text(
+                                            'Создать аккаунт',
+                                            style: TextStyle(fontSize: 13),
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
                 ],
               ),
-              const SizedBox(height: 24),
-            ],
-          ),
+            );
+          },
         ),
       ),
     );

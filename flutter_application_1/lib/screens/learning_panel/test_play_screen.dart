@@ -86,7 +86,7 @@ class _TestPlayScreenState extends State<TestPlayScreen> {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: Text(widget.title, style: const TextStyle(fontFamily: 'serif')),
+        title: Text(widget.title, style: const TextStyle(fontFamily: "Roboto")),
         backgroundColor: Colors.transparent,
         elevation: 0,
       ),
@@ -127,12 +127,12 @@ class _TestPlayScreenState extends State<TestPlayScreen> {
           ),
           const SizedBox(height: 20),
           Text(q['question'].toString(),
-              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w600, height: 1.25, fontFamily: 'serif')),
+              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w600, height: 1.25, fontFamily: "Roboto")),
           const SizedBox(height: 18),
           Expanded(
             child: ListView.separated(
               itemCount: options.length,
-              separatorBuilder: (_, __) => const SizedBox(height: 10),
+              separatorBuilder: (_, _) => const SizedBox(height: 10),
               itemBuilder: (context, i) {
                 final on = selected == i;
                 return InkWell(
@@ -191,7 +191,7 @@ class _TestPlayScreenState extends State<TestPlayScreen> {
             Icon(passed ? Icons.check_circle : Icons.refresh, size: 72, color: passed ? AppColors.success : AppColors.warning),
             const SizedBox(height: 16),
             Text(passed ? 'Зачёт' : 'Пока не зачёт',
-                style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w700, fontFamily: 'serif')),
+                style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w700, fontFamily: "Roboto")),
             const SizedBox(height: 8),
             Text('$score из $total', style: const TextStyle(fontSize: 18, color: AppColors.textMuted)),
             const SizedBox(height: 6),

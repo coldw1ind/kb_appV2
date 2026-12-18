@@ -1,3 +1,4 @@
+import 'shift_time_dialog.dart';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
@@ -74,7 +75,7 @@ class _ManagerScheduleScreenState extends State<ManagerScheduleScreen> {
   Future<void> _addDraft(Map<String, dynamic> wish) async {
     final times = await showDialog<Map<String, String>>(
       context: context,
-      builder: (_) => _TimeDialog(
+      builder: (_) => ShiftTimeDialog(
         initialStart: wish['start_time']?.toString() ?? '10:00',
         initialEnd: wish['end_time']?.toString() ?? '18:00',
       ),
@@ -139,7 +140,7 @@ class _ManagerScheduleScreenState extends State<ManagerScheduleScreen> {
   Future<void> _editWishTime(Map<String, dynamic> wish) async {
     final times = await showDialog<Map<String, String>>(
       context: context,
-      builder: (_) => _TimeDialog(
+      builder: (_) => ShiftTimeDialog(
         initialStart: wish['start_time']?.toString() ?? '10:00',
         initialEnd: wish['end_time']?.toString() ?? '18:00',
       ),
@@ -213,7 +214,7 @@ class _ManagerScheduleScreenState extends State<ManagerScheduleScreen> {
                         margin: const EdgeInsets.only(bottom: 8),
                         padding: const EdgeInsets.symmetric(horizontal: 8),
                         decoration: BoxDecoration(
-                          border: Border.all(color: const Color(0xFFEDE6DF)),
+                          border: Border.all(color: const Color(0xFF615475)),
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: ListTile(
@@ -234,7 +235,7 @@ class _ManagerScheduleScreenState extends State<ManagerScheduleScreen> {
                                   padding: const EdgeInsets.only(top: 4),
                                   child: Text(
                                     wishTime,
-                                    style: const TextStyle(fontSize: 12, color: Color(0xFF7A716A)),
+                                    style: const TextStyle(fontSize: 12, color: Color(0xFFD9C8E8)),
                                   ),
                                 ),
                             ],
@@ -254,7 +255,7 @@ class _ManagerScheduleScreenState extends State<ManagerScheduleScreen> {
                               if (hasDraft) ...[
                                 Text(
                                   draft['time'].toString(),
-                                  style: const TextStyle(fontSize: 12, color: Color(0xFF047857)),
+                                  style: const TextStyle(fontSize: 12, color: Color(0xFF82E2BF)),
                                 ),
                                 const SizedBox(width: 8),
                                 TextButton(
@@ -338,7 +339,7 @@ class _ManagerScheduleScreenState extends State<ManagerScheduleScreen> {
                   child: Container(
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      color: count == 0 ? const Color(0xFFF3EEE9) : Colors.white,
+                      color: count == 0 ? const Color(0xFF3D3652) : const Color(0xFF494060),
                       borderRadius: BorderRadius.circular(16),
                     ),
                     child: Column(
@@ -346,7 +347,7 @@ class _ManagerScheduleScreenState extends State<ManagerScheduleScreen> {
                       children: [
                         Text(
                           weekdays[day.weekday],
-                          style: const TextStyle(fontSize: 12, color: Color(0xFF7A716A)),
+                          style: const TextStyle(fontSize: 12, color: Color(0xFFD9C8E8)),
                         ),
                         const Spacer(),
                         Text(
@@ -354,13 +355,13 @@ class _ManagerScheduleScreenState extends State<ManagerScheduleScreen> {
                           style: TextStyle(
                             fontSize: 22,
                             fontWeight: FontWeight.w700,
-                            color: count == 0 ? const Color(0xFFC4BBB3) : const Color(0xFF2C2420),
+                            color: count == 0 ? const Color(0xFFC7B8DA) : const Color(0xFFFFF6ED),
                           ),
                         ),
                         const SizedBox(height: 2),
                         Text(
                           count == 0 ? 'пусто' : '$count чел.',
-                          style: const TextStyle(fontSize: 12, color: Color(0xFF7A716A)),
+                          style: const TextStyle(fontSize: 12, color: Color(0xFFD9C8E8)),
                         ),
                       ],
                     ),
@@ -484,62 +485,3 @@ class _ManagerScheduleScreenState extends State<ManagerScheduleScreen> {
     );
   }
 }
-
-// ↓↓↓ ОБНОВЛЁННЫЙ ДИАЛОГ ВРЕМЕНИ С ВОЗМОЖНОСТЬЮ ПЕРЕДАЧИ НАЧАЛЬНЫХ ЗНАЧЕНИЙ ↓↓↓
-class _TimeDialog extends StatefulWidget {
-  final String initialStart;
-  final String initialEnd;
-
-  const _TimeDialog({
-    this.initialStart = '10:00',
-    this.initialEnd = '18:00',
-  });
-
-  @override
-  State<_TimeDialog> createState() => _TimeDialogState();
-}
-
-class _TimeDialogState extends State<_TimeDialog> {
-  late final TextEditingController _start;
-  late final TextEditingController _end;
-
-  @override
-  void initState() {
-    super.initState();
-    _start = TextEditingController(text: widget.initialStart);
-    _end = TextEditingController(text: widget.initialEnd);
-  }
-
-  @override
-  void dispose() {
-    _start.dispose();
-    _end.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AlertDialog(
-      title: const Text('Время смены'),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          TextField(controller: _start, decoration: const InputDecoration(labelText: 'Начало')),
-          const SizedBox(height: 12),
-          TextField(controller: _end, decoration: const InputDecoration(labelText: 'Конец')),
-        ],
-      ),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Отмена')),
-        TextButton(
-          onPressed: () => Navigator.pop(context, {
-            'start': _start.text.trim(),
-            'end': _end.text.trim(),
-          }),
-          child: const Text('Поставить'),
-        ),
-      ],
-    );
-  }
-}
-// ↑↑↑ КОНЕЦ ДИАЛОГА ↑↑↑

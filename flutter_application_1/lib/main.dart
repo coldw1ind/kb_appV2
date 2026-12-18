@@ -16,8 +16,87 @@ class MyApp extends StatelessWidget {
       title: 'Контакт Бар Академия',
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,
-      themeMode: ThemeMode.system,
-      home: const LoginScreen(),
+      themeMode: ThemeMode.dark,
+      builder: (context, child) => ColoredBox(
+        color: const Color(0xff241f32),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 720),
+            child: child,
+          ),
+        ),
+      ),
+      home: const StartupScreen(),
     );
   }
+}
+
+class StartupScreen extends StatefulWidget {
+  const StartupScreen({super.key});
+  @override
+  State<StartupScreen> createState() => _StartupScreenState();
+}
+
+class _StartupScreenState extends State<StartupScreen> {
+  Future<void>? ready;
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    ready ??= precacheImage(
+      LoginScreen.artwork,
+      context,
+      size: const Size(354, 684),
+    ).timeout(const Duration(seconds: 8), onTimeout: () {});
+  }
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<void>(
+    future: ready,
+    builder: (context, snapshot) {
+      if (snapshot.connectionState == ConnectionState.done) {
+        return const LoginScreen();
+      }
+      return ColoredBox(
+        color: const Color(0xff302b40),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 440),
+            child: AspectRatio(
+              aspectRatio: 402 / 874,
+              child: FittedBox(
+                child: SizedBox(
+                  width: 402,
+                  height: 874,
+                  child: Stack(
+                    children: [
+                      Image.asset(
+                        'assets/splash.png',
+                        width: 402,
+                        height: 874,
+                        excludeFromSemantics: true,
+                      ),
+                      const Positioned(
+                        left: 66,
+                        top: 666,
+                        width: 270,
+                        height: 23,
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.all(Radius.circular(14)),
+                          child: LinearProgressIndicator(
+                            semanticsLabel: 'Загрузка',
+                            color: Color(0xfffc8532),
+                            backgroundColor: Color(0xffcaace0),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    },
+  );
 }

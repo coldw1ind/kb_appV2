@@ -1,3 +1,4 @@
+import 'package:flutter_application_1/widgets/club.dart';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
@@ -98,14 +99,14 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(Icons.local_bar_rounded, size: 48, color: AppColors.accent),
+                const Shaker(width:152),
                 const SizedBox(height: 12),
                 const Text(
                   'Панель управления',
                   style: TextStyle(
                     fontSize: 28,
                     fontWeight: FontWeight.w600,
-                    fontFamily: 'serif',
+                    fontFamily: "Roboto",
                     color: AppColors.text,
                   ),
                 ),

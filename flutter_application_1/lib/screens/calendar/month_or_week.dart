@@ -1,3 +1,4 @@
+import 'package:flutter_application_1/widgets/club.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_application_1/screens/calendar/month_calendar_screen.dart';
 import 'package:flutter_application_1/screens/calendar/week_calendar_screen.dart';
@@ -26,20 +27,12 @@ class _CalendarTabState extends State<CalendarTab> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
-                    'Смены',
-                    style: TextStyle(
-                      fontSize: 32,
-                      fontWeight: FontWeight.w600,
-                      letterSpacing: -0.4,
-                      color: AppColors.text,
-                      fontFamily: 'serif',
-                    ),
-                  ),
+                  const SectionTitle('Смены', Icons.calendar_month_rounded),
                   const SizedBox(height: 12),
                   CalendarChange(
                     isMonthView: _isMonthView,
-                    onViewChanged: (isMonth) => setState(() => _isMonthView = isMonth),
+                    onViewChanged: (isMonth) =>
+                        setState(() => _isMonthView = isMonth),
                   ),
                 ],
               ),
@@ -47,8 +40,12 @@ class _CalendarTabState extends State<CalendarTab> {
           ),
           Expanded(
             child: _isMonthView
-                ? CalendarScreen(onSwitchToWeek: () => setState(() => _isMonthView = false))
-                : WeekCalendarScreen(onSwitchToMonth: () => setState(() => _isMonthView = true)),
+                ? CalendarScreen(
+                    onSwitchToWeek: () => setState(() => _isMonthView = false),
+                  )
+                : WeekCalendarScreen(
+                    onSwitchToMonth: () => setState(() => _isMonthView = true),
+                  ),
           ),
         ],
       ),
@@ -91,7 +88,9 @@ class CalendarChange extends StatelessWidget {
                   'Месяц',
                   style: TextStyle(
                     fontWeight: FontWeight.w600,
-                    color: isMonthView ? Colors.white : AppColors.textMuted,
+                    color: isMonthView
+                        ? AppColors.background
+                        : AppColors.textMuted,
                   ),
                 ),
               ),
@@ -111,7 +110,9 @@ class CalendarChange extends StatelessWidget {
                   'Неделя',
                   style: TextStyle(
                     fontWeight: FontWeight.w600,
-                    color: !isMonthView ? Colors.white : AppColors.textMuted,
+                    color: !isMonthView
+                        ? AppColors.background
+                        : AppColors.textMuted,
                   ),
                 ),
               ),

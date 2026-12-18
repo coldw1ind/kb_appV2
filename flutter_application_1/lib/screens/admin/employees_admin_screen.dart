@@ -101,7 +101,7 @@ class _EmployeesAdminScreenState extends State<EmployeesAdminScreen> {
                               style: TextStyle(
                                 fontSize: 28,
                                 fontWeight: FontWeight.w600,
-                                fontFamily: 'serif',
+                                fontFamily: "Roboto",
                                 color: AppColors.text,
                               ),
                             ),
@@ -143,7 +143,7 @@ class _EmployeesAdminScreenState extends State<EmployeesAdminScreen> {
                                 child: Text(
                                   r,
                                   style: TextStyle(
-                                    color: selected ? Colors.white : AppColors.text,
+                                    color: selected ? AppColors.background : AppColors.text,
                                     fontWeight: FontWeight.w500,
                                     fontSize: 13,
                                   ),
@@ -202,7 +202,7 @@ class _EmployeesAdminScreenState extends State<EmployeesAdminScreen> {
         children: [
           CircleAvatar(
             radius: 26,
-            backgroundColor: color.withOpacity(0.15),
+            backgroundColor: color.withValues(alpha: 0.15),
             child: Text(
               _initials(name),
               style: TextStyle(color: color, fontWeight: FontWeight.w700, fontSize: 16),
@@ -224,7 +224,7 @@ class _EmployeesAdminScreenState extends State<EmployeesAdminScreen> {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                   decoration: BoxDecoration(
-                    color: color.withOpacity(0.12),
+                    color: color.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Text(
