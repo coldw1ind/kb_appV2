@@ -156,18 +156,46 @@ class AppTheme {
   }
 
   static ThemeData get dark {
-    // Simplified dark theme for compatibility
+    const text = TextTheme(
+      bodyLarge: TextStyle(fontSize: 16, height: 1.5, color: AppColors.darkText),
+      bodyMedium: TextStyle(fontSize: 14, height: 1.5, color: AppColors.darkTextMuted),
+      bodySmall: TextStyle(fontSize: 12, height: 1.4, color: AppColors.darkTextHint),
+      titleLarge: TextStyle(fontSize: 20, fontWeight: FontWeight.w600, color: AppColors.darkText),
+    );
     return ThemeData(
       useMaterial3: true,
       brightness: Brightness.dark,
       fontFamily: 'Inter',
       scaffoldBackgroundColor: AppColors.darkBackground,
+      dividerColor: AppColors.darkLine,
       colorScheme: const ColorScheme.dark(
         primary: AppColors.accent,
         onPrimary: Colors.white,
         surface: AppColors.darkSurface,
         onSurface: AppColors.darkText,
+        surfaceContainerHighest: AppColors.darkSurfaceElevated,
       ),
+      textTheme: text,
+      appBarTheme: const AppBarTheme(
+        backgroundColor: AppColors.darkBackground,
+        foregroundColor: AppColors.darkText,
+        elevation: 0,
+      ),
+      cardTheme: CardThemeData(
+        color: AppColors.darkSurface,
+        elevation: 0,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.card)),
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: AppColors.darkSurfaceElevated,
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          borderSide: const BorderSide(color: AppColors.darkLine),
+        ),
+      ),
+      dialogTheme: const DialogThemeData(backgroundColor: AppColors.darkSurface),
+      bottomSheetTheme: const BottomSheetThemeData(backgroundColor: AppColors.darkSurface),
     );
   }
 }

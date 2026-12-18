@@ -1537,3 +1537,227 @@ def delete_menu(item_id: int):
     finally:
         cur.close()
         conn.close()
+
+
+def _ensure_swaps(cur):
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS shift_swaps (
+            id SERIAL PRIMARY KEY,
+            from_user INTEGER NOT NULL,
+            to_user INTEGER NOT NULL,
+            shift_date DATE NOT NULL,
+            status TEXT NOT NULL DEFAULT 'requested',
+            created_at TIMESTAMP DEFAULT NOW()
+        )
+    """)
+
+
+def _ensure_limits(cur):
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS availability (
+            user_id INTEGER PRIMARY KEY,
+            off_weekdays TEXT DEFAULT '',
+            max_per_week INTEGER DEFAULT 5
+        )
+    """)
+
+
+@app.get("/availability")
+def get_availability(user_id: int):
+    conn = get_connection()
+    cur = conn.cursor()
+    try:
+        _ensure_limits(cur)
+        conn.commit()
+        cur.execute("SELECT off_weekdays, max_per_week FROM availability WHERE user_id = %s", (user_id,))
+        row = cur.fetchone()
+        if row is None:
+            return {"off_weekdays": "", "max_per_week": 5}
+        if isinstance(row, dict):
+            return {"off_weekdays": row["off_weekdays"] or "", "max_per_week": row["max_per_week"] or 5}
+        return {"off_weekdays": row[0] or "", "max_per_week": row[1] or 5}
+    finally:
+        cur.close()
+        conn.close()
+
+
+@app.post("/availability")
+def save_availability(data: dict):
+    conn = get_connection()
+    cur = conn.cursor()
+    try:
+        _ensure_limits(cur)
+        cur.execute(
+            """
+            INSERT INTO availability (user_id, off_weekdays, max_per_week)
+            VALUES (%s, %s, %s)
+            ON CONFLICT (user_id) DO UPDATE SET off_weekdays = EXCLUDED.off_weekdays, max_per_week = EXCLUDED.max_per_week
+            """,
+            (data["user_id"], data.get("off_weekdays") or "", data.get("max_per_week") or 5),
+        )
+        conn.commit()
+        return {"ok": True}
+    finally:
+        cur.close()
+        conn.close()
+
+
+@app.get("/swaps")
+def get_swaps(user_id: int | None = None):
+    conn = get_connection()
+    cur = conn.cursor()
+    try:
+        _ensure_swaps(cur)
+        conn.commit()
+        if user_id:
+            cur.execute(
+                """
+                SELECT s.id, s.from_user, s.to_user, s.shift_date, s.status,
+                       uf.username AS from_name, ut.username AS to_name
+                FROM shift_swaps s
+                JOIN users uf ON uf.id = s.from_user
+                JOIN users ut ON ut.id = s.to_user
+                WHERE s.from_user = %s OR s.to_user = %s
+                ORDER BY s.id DESC
+                """,
+                (user_id, user_id),
+            )
+        else:
+            cur.execute(
+                """
+                SELECT s.id, s.from_user, s.to_user, s.shift_date, s.status,
+                       uf.username AS from_name, ut.username AS to_name
+                FROM shift_swaps s
+                JOIN users uf ON uf.id = s.from_user
+                JOIN users ut ON ut.id = s.to_user
+                ORDER BY s.id DESC
+                """
+            )
+        items = []
+        for row in cur.fetchall():
+            if isinstance(row, dict):
+                items.append({
+                    "id": row["id"], "from_user": row["from_user"], "to_user": row["to_user"],
+                    "date": str(row["shift_date"]), "status": row["status"],
+                    "from_name": row["from_name"], "to_name": row["to_name"],
+                })
+            else:
+                items.append({
+                    "id": row[0], "from_user": row[1], "to_user": row[2],
+                    "date": str(row[3]), "status": row[4],
+                    "from_name": row[5], "to_name": row[6],
+                })
+        return {"swaps": items}
+    finally:
+        cur.close()
+        conn.close()
+
+
+@app.post("/swaps")
+def create_swap(data: dict):
+    conn = get_connection()
+    cur = conn.cursor()
+    try:
+        _ensure_swaps(cur)
+        cur.execute(
+            "INSERT INTO shift_swaps (from_user, to_user, shift_date, status) VALUES (%s, %s, %s, 'requested') RETURNING id",
+            (data["from_user"], data["to_user"], data["date"]),
+        )
+        row = cur.fetchone()
+        conn.commit()
+        return {"ok": True, "id": row["id"] if isinstance(row, dict) else row[0]}
+    finally:
+        cur.close()
+        conn.close()
+
+
+@app.post("/swaps/{swap_id}/accept")
+def accept_swap(swap_id: int):
+    conn = get_connection()
+    cur = conn.cursor()
+    try:
+        cur.execute("UPDATE shift_swaps SET status = 'accepted' WHERE id = %s AND status = 'requested'", (swap_id,))
+        conn.commit()
+        return {"ok": True}
+    finally:
+        cur.close()
+        conn.close()
+
+
+@app.post("/swaps/{swap_id}/confirm")
+def confirm_swap(swap_id: int):
+    conn = get_connection()
+    cur = conn.cursor()
+    try:
+        cur.execute("SELECT from_user, to_user, shift_date, status FROM shift_swaps WHERE id = %s", (swap_id,))
+        row = cur.fetchone()
+        if row is None:
+            raise HTTPException(status_code=404, detail="Не найден")
+        if isinstance(row, dict):
+            from_user, to_user, day, status = row["from_user"], row["to_user"], row["shift_date"], row["status"]
+        else:
+            from_user, to_user, day, status = row
+        if status != "accepted":
+            raise HTTPException(status_code=400, detail="Сначала должен согласиться коллега")
+        cur.execute(
+            "UPDATE shifts SET user_id = %s WHERE user_id = %s AND shift_date = %s",
+            (to_user, from_user, day),
+        )
+        cur.execute("UPDATE shift_swaps SET status = 'confirmed' WHERE id = %s", (swap_id,))
+        conn.commit()
+        return {"ok": True}
+    finally:
+        cur.close()
+        conn.close()
+
+
+@app.get("/summary")
+def schedule_summary():
+    conn = get_connection()
+    cur = conn.cursor()
+    try:
+        cur.execute(
+            """
+            SELECT u.username, u.bar, u.employee_role,
+                   COUNT(s.id) AS shifts,
+                   COALESCE(SUM(EXTRACT(EPOCH FROM (s.end_time - s.start_time)) / 3600), 0) AS hours
+            FROM users u
+            LEFT JOIN shifts s ON s.user_id = u.id
+              AND s.shift_date >= CURRENT_DATE - INTERVAL '30 days'
+            GROUP BY u.id, u.username, u.bar, u.employee_role
+            ORDER BY u.bar, u.username
+            """
+        )
+        people = []
+        for row in cur.fetchall():
+            if isinstance(row, dict):
+                people.append({
+                    "name": row["username"], "bar": row["bar"], "role": row["employee_role"],
+                    "shifts": row["shifts"], "hours": round(float(row["hours"] or 0), 1),
+                })
+            else:
+                people.append({
+                    "name": row[0], "bar": row[1], "role": row[2],
+                    "shifts": row[3], "hours": round(float(row[4] or 0), 1),
+                })
+        cur.execute(
+            """
+            SELECT u.username, COUNT(*) AS offs
+            FROM shift_wishes w
+            JOIN users u ON u.id = w.user_id
+            WHERE w.wish_type = 'off'
+            GROUP BY u.username
+            ORDER BY offs DESC
+            LIMIT 10
+            """
+        )
+        offs = []
+        for row in cur.fetchall():
+            if isinstance(row, dict):
+                offs.append({"name": row["username"], "offs": row["offs"]})
+            else:
+                offs.append({"name": row[0], "offs": row[1]})
+        return {"people": people, "offs": offs}
+    finally:
+        cur.close()
+        conn.close()

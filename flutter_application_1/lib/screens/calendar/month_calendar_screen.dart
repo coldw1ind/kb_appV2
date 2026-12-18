@@ -22,8 +22,9 @@ class CalendarScreen extends StatefulWidget {
 
 class _CalendarScreenState extends State<CalendarScreen> {
   Map<DateTime, List<Map<String, String>>> _events = {};
-  Map<String, String> _wishes = {};
+  Map<String, Map<String, String>> _wishes = {};
   Map<String, dynamic>? _period;
+  List<Map<String, dynamic>> _incoming = [];
   bool _loading = true;
 
   DateTime _selectedDate = DateTime.now();
@@ -81,7 +82,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
         }
       }
 
-      final wishes = <String, String>{};
+      final wishes = <String, Map<String, String>>{};
       if (periodRes.statusCode == 200 && AuthState.id != null) {
         final period = (jsonDecode(periodRes.body) as Map)['period'];
         if (period != null) {
@@ -92,17 +93,27 @@ class _CalendarScreenState extends State<CalendarScreen> {
             final rows = (jsonDecode(wishesRes.body)['wishes'] ?? []) as List;
             for (final row in rows) {
               final item = row as Map<String, dynamic>;
-              wishes[item['wish_date'].toString().substring(0, 10)] =
-                  item['wish_type'].toString();
+              wishes[item['wish_date'].toString().substring(0, 10)] = {
+                'type': item['wish_type'].toString(),
+                'start': (item['start_time'] ?? '').toString(),
+                'end': (item['end_time'] ?? '').toString(),
+              };
             }
           }
         }
       }
 
+      var incoming = <Map<String, dynamic>>[];
+      final swapsRes = await http.get(Uri.parse('${ApiConfig.baseUrl}/swaps?user_id=${AuthState.id}'));
+      if (swapsRes.statusCode == 200) {
+        final rows = (jsonDecode(swapsRes.body)['swaps'] ?? []) as List;
+        incoming = rows.cast<Map<String, dynamic>>().where((s) => s['to_user'] == AuthState.id && s['status'] == 'requested').toList();
+      }
       if (!mounted) return;
       setState(() {
         _events = mapped;
         _wishes = wishes;
+        _incoming = incoming;
         _period = (jsonDecode(periodRes.body) as Map)['period'] as Map<String, dynamic>?;
       });
     } finally {
@@ -131,7 +142,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
     }
 
     final key = _key(_selectedDate);
-    setState(() => _wishes[key] = type);
+    setState(() => _wishes[key] = {'type': type, 'start': start ?? '', 'end': end ?? ''});
 
     final response = await http.post(
       Uri.parse('${ApiConfig.baseUrl}/wishes'),
@@ -162,6 +173,103 @@ class _CalendarScreenState extends State<CalendarScreen> {
     await _setWish('want', start: times['start'], end: times['end']);
   }
 
+
+  String _statusLabel() {
+    final key = _key(_selectedDate);
+    final wish = _wishes[key];
+    final mine = _getEventsForDay(_selectedDate).where((e) => e['mine'] == '1').toList();
+    if (mine.isEmpty && wish != null) return 'Отправил';
+    if (mine.isNotEmpty && wish == null) return 'Смена стоит';
+    if (mine.isNotEmpty && wish != null) {
+      final time = mine.first['time'] ?? '';
+      final ws = wish['start'] ?? '';
+      final we = wish['end'] ?? '';
+      if (ws.isNotEmpty && time.contains(ws) && time.contains(we)) return 'Принято';
+      return 'Изменено';
+    }
+    return 'Свободно';
+  }
+
+
+  Future<void> _askSwap() async {
+    final peopleRes = await http.get(Uri.parse('${ApiConfig.baseUrl}/employees'));
+    final people = ((jsonDecode(peopleRes.body)['employees'] ?? []) as List).cast<Map<String, dynamic>>();
+    final others = people.where((p) => p['id'] != AuthState.id).toList();
+    if (!mounted || others.isEmpty) return;
+    final to = await showDialog<int>(
+      context: context,
+      builder: (ctx) => SimpleDialog(
+        title: const Text('Кому отдать смену'),
+        children: others.map((p) => SimpleDialogOption(
+          onPressed: () => Navigator.pop(ctx, p['id'] as int),
+          child: Text(p['username'].toString()),
+        )).toList(),
+      ),
+    );
+    if (to == null) return;
+    await http.post(
+      Uri.parse('${ApiConfig.baseUrl}/swaps'),
+      headers: {'Content-Type': 'application/json'},
+      body: jsonEncode({'from_user': AuthState.id, 'to_user': to, 'date': _key(_selectedDate)}),
+    );
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Запрос на обмен отправлен')));
+    }
+  }
+
+  Future<void> _editLimits() async {
+    final res = await http.get(Uri.parse('${ApiConfig.baseUrl}/availability?user_id=${AuthState.id}'));
+    final body = jsonDecode(res.body) as Map<String, dynamic>;
+    final offs = (body['off_weekdays'] ?? '').toString().split(',').where((e) => e.isNotEmpty).toSet();
+    var max = body['max_per_week'] is int ? body['max_per_week'] as int : 5;
+    final names = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setLocal) => AlertDialog(
+          title: const Text('Ограничения'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Wrap(
+                spacing: 6,
+                children: List.generate(7, (i) {
+                  final id = '${i + 1}';
+                  final on = offs.contains(id);
+                  return FilterChip(
+                    label: Text(names[i]),
+                    selected: on,
+                    onSelected: (_) => setLocal(() => on ? offs.remove(id) : offs.add(id)),
+                  );
+                }),
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  const Text('Макс. смен в неделю'),
+                  const Spacer(),
+                  IconButton(onPressed: () => setLocal(() => max = (max - 1).clamp(1, 7)), icon: const Icon(Icons.remove)),
+                  Text('$max'),
+                  IconButton(onPressed: () => setLocal(() => max = (max + 1).clamp(1, 7)), icon: const Icon(Icons.add)),
+                ],
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Отмена')),
+            ElevatedButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Сохранить')),
+          ],
+        ),
+      ),
+    );
+    if (ok != true) return;
+    await http.post(
+      Uri.parse('${ApiConfig.baseUrl}/availability'),
+      headers: {'Content-Type': 'application/json'},
+      body: jsonEncode({'user_id': AuthState.id, 'off_weekdays': offs.join(','), 'max_per_week': max}),
+    );
+  }
+
   Color? _wishColor(String? type) {
     switch (type) {
       case 'want':
@@ -179,7 +287,8 @@ class _CalendarScreenState extends State<CalendarScreen> {
   Widget build(BuildContext context) {
     final events = _getEventsForDay(_selectedDate);
     final textTheme = Theme.of(context).textTheme;
-    final selectedWish = _wishes[_key(_selectedDate)];
+    final selectedWish = _wishes[_key(_selectedDate)]?['type'];
+    final statusLabel = _statusLabel();
 
     final status = _period?['status'];
     final canAssemble = AuthState.role == 'Управляющий'
@@ -195,6 +304,18 @@ class _CalendarScreenState extends State<CalendarScreen> {
               onRefresh: _load,
               child: ListView(
                 children: [
+                  if (_incoming.isNotEmpty)
+                    ..._incoming.map((s) => ListTile(
+                          title: Text('${s['from_name']} просит отдать смену'),
+                          subtitle: Text(s['date'].toString()),
+                          trailing: TextButton(
+                            onPressed: () async {
+                              await http.post(Uri.parse('${ApiConfig.baseUrl}/swaps/${s['id']}/accept'));
+                              _load();
+                            },
+                            child: const Text('Согласен'),
+                          ),
+                        )),
                   TableCalendar(
                     focusedDay: _focusedDay,
                     firstDay: _firstDate,
@@ -250,7 +371,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                         );
                       },
                       markerBuilder: (context, date, events) {
-                        final type = _wishes[_key(date)];
+                        final type = _wishes[_key(date)]?['type'];
                         final color = _wishColor(type);
                         if (color == null) return const SizedBox.shrink();
                         return Container(
@@ -268,7 +389,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          '${_key(_selectedDate)} · ${isPast ? 'Прошло' : mineToday ? 'Смена есть' : selectedWish == 'want' ? 'Смена взята' : 'Свободно'}',
+                          '${_key(_selectedDate)} · ${isPast ? 'Прошло' : statusLabel}',
                           style: const TextStyle(fontWeight: FontWeight.w700),
                         ),
                         const SizedBox(height: 12),
@@ -279,16 +400,16 @@ class _CalendarScreenState extends State<CalendarScreen> {
                             onPressed: (isPast || selectedWish == 'want' || mineToday)
                                 ? null
                                 : _takeShift,
-                            child: Text(
-                              isPast
-                                  ? 'Прошло'
-                                  : mineToday
-                                      ? 'Смена есть'
-                                      : selectedWish == 'want'
-                                          ? 'Смена взята'
-                                          : 'Взять смену',
-                            ),
+                            child: Text(isPast ? 'Прошло' : mineToday ? statusLabel : 'Взять смену'),
                           ),
+                        ),
+                        const SizedBox(height: 8),
+                        Row(
+                          children: [
+                            Expanded(child: OutlinedButton(onPressed: _askSwap, child: const Text('Обменять'))),
+                            const SizedBox(width: 8),
+                            Expanded(child: OutlinedButton(onPressed: _editLimits, child: const Text('Ограничения'))),
+                          ],
                         ),
                       ],
                     ),

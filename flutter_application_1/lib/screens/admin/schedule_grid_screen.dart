@@ -1001,6 +1001,15 @@ class _ShiftEditDialogState extends State<_ShiftEditDialog> {
       content: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
+          Wrap(
+            spacing: 8,
+            children: [
+              ActionChip(label: const Text('День 12–22'), onPressed: () => setState(() { _start = const TimeOfDay(hour: 12, minute: 0); _end = const TimeOfDay(hour: 22, minute: 0); })),
+              ActionChip(label: const Text('Вечер 18–02'), onPressed: () => setState(() { _start = const TimeOfDay(hour: 18, minute: 0); _end = const TimeOfDay(hour: 2, minute: 0); })),
+              ActionChip(label: const Text('Утро 10–18'), onPressed: () => setState(() { _start = const TimeOfDay(hour: 10, minute: 0); _end = const TimeOfDay(hour: 18, minute: 0); })),
+            ],
+          ),
+          const SizedBox(height: 12),
           Row(
             children: [
               Expanded(child: OutlinedButton(onPressed: () => _pick(true), child: Text('Начало  ${_fmt(_start)}'))),

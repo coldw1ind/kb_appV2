@@ -6,6 +6,7 @@ import 'tests_admin_screen.dart';
 import 'employees_admin_screen.dart';
 import 'news_admin_screen.dart';
 import 'menu_admin_screen.dart';
+import 'summary_admin_screen.dart';
 
 class AdminShell extends StatefulWidget {
   const AdminShell({super.key});
@@ -70,32 +71,33 @@ class _AdminShellState extends State<AdminShell> {
       EmployeesAdminScreen(),
       NewsAdminScreen(),
       MenuAdminScreen(),
+      SummaryAdminScreen(),
     ];
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: Row(
         children: [
           // Custom sidebar
           Container(
             width: 220,
-            color: AppColors.surface,
+            color: Theme.of(context).colorScheme.surface,
             child: Column(
               children: [
                 const SizedBox(height: 24),
-                const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 20),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
                   child: Row(
                     children: [
-                      Icon(Icons.local_bar_rounded, color: AppColors.accent, size: 28),
-                      SizedBox(width: 10),
+                      const Icon(Icons.local_bar_rounded, color: AppColors.accent, size: 28),
+                      const SizedBox(width: 10),
                       Text(
                         'Панель',
                         style: TextStyle(
                           fontSize: 22,
                           fontWeight: FontWeight.w600,
                           fontFamily: 'serif',
-                          color: AppColors.text,
+                          color: Theme.of(context).colorScheme.onSurface,
                         ),
                       ),
                     ],
@@ -136,6 +138,13 @@ class _AdminShellState extends State<AdminShell> {
                   label: 'Меню',
                   selected: _index == 4,
                   onTap: () => setState(() => _index = 4),
+                ),
+                _NavItem(
+                  icon: Icons.insights_outlined,
+                  activeIcon: Icons.insights,
+                  label: 'Сводка',
+                  selected: _index == 5,
+                  onTap: () => setState(() => _index = 5),
                 ),
                 const Spacer(),
                 Padding(
@@ -192,7 +201,7 @@ class _NavItem extends StatelessWidget {
                   label,
                   style: TextStyle(
                     fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-                    color: selected ? AppColors.accent : AppColors.text,
+                    color: selected ? AppColors.accent : Theme.of(context).colorScheme.onSurface,
                   ),
                 ),
               ],
