@@ -189,6 +189,7 @@ class _TestsAdminScreenState extends State<TestsAdminScreen> {
           'section_id': section.id,
           'title': result.title,
           'role': section.role,
+          'is_attestation': result.isAttestation,
           'questions': result.questions.map((q) => q.toJson()).toList(),
         }),
       );
@@ -328,6 +329,44 @@ class _TestsAdminScreenState extends State<TestsAdminScreen> {
     final theme = Theme.of(context);
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: () async {
+          await Navigator.push(context, MaterialPageRoute(builder: (_) => _SectionDetail(
+            section: section,
+            onAdd: () => _editTest(section: section),
+            onEdit: (t) => _editTest(section: section, existing: t),
+            onDelete: _deleteTest,
+            onResults: _showResults,
+          )));
+          _load();
+        },
+        child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(section.title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 2),
+                  Text('${section.role} · ${section.tests.length} тестов', style: TextStyle(fontSize: 12, color: theme.textTheme.bodySmall?.color)),
+                ],
+              ),
+            ),
+            Icon(Icons.chevron_right, color: theme.textTheme.bodySmall?.color),
+          ],
+        ),
+      ),
+      ),
+    );
+  }
+
+  Widget _sectionCardUnused(_Section section) {
+    final theme = Theme.of(context);
+    return Card(
+      margin: const EdgeInsets.only(bottom: 12),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(14, 12, 8, 8),
         child: Column(
@@ -431,7 +470,8 @@ class _QuestionDraft {
 class _TestDraft {
   final String title;
   final List<_QuestionDraft> questions;
-  _TestDraft({required this.title, required this.questions});
+  final bool isAttestation;
+  _TestDraft({required this.title, required this.questions, this.isAttestation = false});
 }
 
 class _TestEditorDialog extends StatefulWidget {
@@ -453,6 +493,7 @@ class _TestEditorDialogState extends State<_TestEditorDialog> {
   late final TextEditingController _title;
   late List<_QuestionDraft> _questions;
   bool _loading = false;
+  bool _attestation = false;
 
   @override
   void initState() {
@@ -507,6 +548,12 @@ class _TestEditorDialogState extends State<_TestEditorDialog> {
               ),
       ),
       actions: [
+        Row(
+          children: [
+            const Text('Аттестация'),
+            Switch(value: _attestation, onChanged: (v) => setState(() => _attestation = v)),
+          ],
+        ),
         TextButton(onPressed: () => Navigator.pop(context), child: const Text('Отмена')),
         ElevatedButton(
           onPressed: () {
@@ -515,7 +562,7 @@ class _TestEditorDialogState extends State<_TestEditorDialog> {
             final clean = _questions
                 .where((q) => q.text.text.trim().isNotEmpty && q.options.where((o) => o.text.trim().isNotEmpty).length >= 2)
                 .toList();
-            Navigator.pop(context, _TestDraft(title: title, questions: clean));
+            Navigator.pop(context, _TestDraft(title: title, questions: clean, isAttestation: _attestation));
           },
           child: const Text('Сохранить'),
         ),
@@ -583,6 +630,46 @@ class _TestEditorDialogState extends State<_TestEditorDialog> {
           ),
         ],
       ),
+    );
+  }
+}
+
+
+class _SectionDetail extends StatelessWidget {
+  final _Section section;
+  final VoidCallback onAdd;
+  final void Function(_TestItem) onEdit;
+  final void Function(_TestItem) onDelete;
+  final void Function(_TestItem) onResults;
+  const _SectionDetail({required this.section, required this.onAdd, required this.onEdit, required this.onDelete, required this.onResults});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: Text(section.title)),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: onAdd,
+        icon: const Icon(Icons.add),
+        label: const Text('Тест'),
+      ),
+      body: section.tests.isEmpty
+          ? const Center(child: Text('Тестов пока нет'))
+          : ListView(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 88),
+              children: section.tests.map((t) => Card(
+                child: ListTile(
+                  title: Text(t.title, style: const TextStyle(fontWeight: FontWeight.w600)),
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      IconButton(icon: const Icon(Icons.bar_chart), onPressed: () => onResults(t)),
+                      IconButton(icon: const Icon(Icons.edit_outlined), onPressed: () => onEdit(t)),
+                      IconButton(icon: const Icon(Icons.delete_outline, color: AppColors.error), onPressed: () => onDelete(t)),
+                    ],
+                  ),
+                ),
+              )).toList(),
+            ),
     );
   }
 }

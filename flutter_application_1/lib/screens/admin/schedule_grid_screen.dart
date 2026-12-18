@@ -431,7 +431,6 @@ class _ScheduleGridScreenState extends State<ScheduleGridScreen> {
                   : Column(
                       children: [
                         _buildHeader(),
-                        _buildLegend(),
                         const Divider(height: 1),
                         Expanded(child: _buildGrid()),
                       ],
@@ -689,7 +688,7 @@ class _ScheduleGridScreenState extends State<ScheduleGridScreen> {
   Widget _buildNameHeader() {
     final theme = Theme.of(context);
     return Container(
-      height: 72,
+      height: 56,
       alignment: Alignment.centerLeft,
       padding: const EdgeInsets.symmetric(horizontal: 12),
       decoration: BoxDecoration(
@@ -760,24 +759,18 @@ class _ScheduleGridScreenState extends State<ScheduleGridScreen> {
       children: days.map((day) {
         final weekend = _isWeekend(day);
         final today = _isToday(day);
-        final cov = _coverageFor(day);
-        final bar = cov[0];
-        final wait = cov[1];
-        final short = bar < _targetBartenders || wait < _targetWaiters;
         return Container(
           width: _dayColumnWidth,
-          height: 72,
+          height: 56,
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: short
-                ? (isDark ? const Color(0xFF59364F) : const Color(0xFFF8E8E6))
-                : today
+            color: today
                     ? AppColors.accent.withValues(alpha: isDark ? 0.22 : 0.14)
                     : weekend
                         ? (isDark ? const Color(0xFF3D3652) : const Color(0xFFF2EBFA))
                         : theme.colorScheme.surface,
             border: Border(
-              bottom: BorderSide(color: short ? AppColors.error : (today ? AppColors.accent : theme.dividerColor)),
+              bottom: BorderSide(color: today ? AppColors.accent : theme.dividerColor),
               right: BorderSide(color: theme.dividerColor, width: 0.5),
             ),
           ),
@@ -796,15 +789,6 @@ class _ScheduleGridScreenState extends State<ScheduleGridScreen> {
                     fontWeight: FontWeight.w600,
                     color: weekend ? AppColors.accent : theme.textTheme.bodySmall?.color,
                   )),
-              const SizedBox(height: 2),
-              Text(
-                'Б $bar/$_targetBartenders · О $wait/$_targetWaiters',
-                style: TextStyle(
-                  fontSize: 9,
-                  fontWeight: FontWeight.w700,
-                  color: short ? AppColors.error : AppColors.success,
-                ),
-              ),
             ],
           ),
         );
@@ -1001,33 +985,12 @@ class _ShiftEditDialogState extends State<_ShiftEditDialog> {
       content: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Wrap(
-            spacing: 8,
-            children: [
-              ActionChip(label: const Text('День 12–22'), onPressed: () => setState(() { _start = const TimeOfDay(hour: 12, minute: 0); _end = const TimeOfDay(hour: 22, minute: 0); })),
-              ActionChip(label: const Text('Вечер 18–02'), onPressed: () => setState(() { _start = const TimeOfDay(hour: 18, minute: 0); _end = const TimeOfDay(hour: 2, minute: 0); })),
-              ActionChip(label: const Text('Утро 10–18'), onPressed: () => setState(() { _start = const TimeOfDay(hour: 10, minute: 0); _end = const TimeOfDay(hour: 18, minute: 0); })),
-            ],
-          ),
-          const SizedBox(height: 12),
           Row(
             children: [
               Expanded(child: OutlinedButton(onPressed: () => _pick(true), child: Text('Начало  ${_fmt(_start)}'))),
               const SizedBox(width: 8),
               Expanded(child: OutlinedButton(onPressed: () => _pick(false), child: Text('Конец  ${_fmt(_end)}'))),
             ],
-          ),
-          const SizedBox(height: 16),
-          DropdownButtonFormField<String>(
-            initialValue: _role,
-            decoration: const InputDecoration(labelText: 'Роль', border: OutlineInputBorder()),
-            items: const [
-              DropdownMenuItem(value: 'Официант', child: Text('Официант')),
-              DropdownMenuItem(value: 'Бармен', child: Text('Бармен')),
-            ],
-            onChanged: (v) {
-              if (v != null) setState(() => _role = v);
-            },
           ),
         ],
       ),

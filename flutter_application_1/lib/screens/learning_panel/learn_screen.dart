@@ -70,6 +70,37 @@ class _LearningScreenState extends State<LearningScreen> {
         .toList();
   }
 
+  Widget _menuCard() {
+    return Material(
+      color: AppColors.surface,
+      borderRadius: BorderRadius.circular(AppRadius.lg),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MenuScreen())),
+        child: const Padding(
+          padding: EdgeInsets.all(16),
+          child: Row(
+            children: [
+              Icon(Icons.restaurant_menu, color: AppColors.accent),
+              SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Меню', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+                    SizedBox(height: 2),
+                    Text('Блюда и напитки', style: TextStyle(color: AppColors.textMuted, fontSize: 13)),
+                  ],
+                ),
+              ),
+              Icon(Icons.chevron_right, color: AppColors.textHint),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   IconData _iconFor(String title) {
     final t = title.toLowerCase();
     if (t.contains('коктейл') || t.contains('бар')) {
@@ -92,21 +123,7 @@ class _LearningScreenState extends State<LearningScreen> {
             : ListView(
                 padding: const EdgeInsets.fromLTRB(20, 16, 20, 100),
                 children: [
-                  Row(
-                    children: [
-                      const Expanded(
-                        child: SectionTitle('Обучение', Icons.school_rounded),
-                      ),
-                      TextButton.icon(
-                        onPressed: () => Navigator.push(
-                          context,
-                          MaterialPageRoute(builder: (_) => const MenuScreen()),
-                        ),
-                        icon: const Icon(Icons.restaurant_menu),
-                        label: const Text('Меню'),
-                      ),
-                    ],
-                  ),
+                  const SectionTitle('Обучение', Icons.school_rounded),
                   const SizedBox(height: 6),
                   const Text(
                     'Курсы и практика для твоей смены',
@@ -148,7 +165,9 @@ class _LearningScreenState extends State<LearningScreen> {
                       ),
                     )
                   else
-                    ..._visible.map((s) {
+                    _menuCard(),
+                  const SizedBox(height: 12),
+                                    ..._visible.map((s) {
                       final title = s['title'].toString();
                       return Padding(
                         padding: const EdgeInsets.only(bottom: 14),

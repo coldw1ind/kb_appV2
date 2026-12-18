@@ -942,9 +942,10 @@ def create_test(data: dict):
     conn = get_connection()
     cur = conn.cursor()
     try:
+        cur.execute("ALTER TABLE tests ADD COLUMN IF NOT EXISTS is_attestation BOOLEAN DEFAULT FALSE")
         cur.execute(
-            "INSERT INTO tests (section_id, title, role) VALUES (%s, %s, %s) RETURNING id",
-            (data["section_id"], data["title"], data["role"]),
+            "INSERT INTO tests (section_id, title, role, is_attestation) VALUES (%s, %s, %s, %s) RETURNING id",
+            (data["section_id"], data["title"], data["role"], bool(data.get("is_attestation"))),
         )
         created = cur.fetchone()
         test_id = created["id"] if isinstance(created, dict) else created[0]
@@ -1066,7 +1067,22 @@ def _ensure_news(cur):
             title TEXT NOT NULL,
             body TEXT NOT NULL,
             author TEXT,
+            image_url TEXT,
+            poll_question TEXT,
+            poll_options TEXT,
             created_at TIMESTAMP DEFAULT NOW()
+        )
+    """)
+    cur.execute("ALTER TABLE news_posts ADD COLUMN IF NOT EXISTS image_url TEXT")
+    cur.execute("ALTER TABLE news_posts ADD COLUMN IF NOT EXISTS poll_question TEXT")
+    cur.execute("ALTER TABLE news_posts ADD COLUMN IF NOT EXISTS poll_options TEXT")
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS news_votes (
+            id SERIAL PRIMARY KEY,
+            post_id INTEGER NOT NULL,
+            user_id INTEGER NOT NULL,
+            option_index INTEGER NOT NULL,
+            UNIQUE (post_id, user_id)
         )
     """)
 
@@ -1078,7 +1094,7 @@ def get_news():
     try:
         _ensure_news(cur)
         conn.commit()
-        cur.execute("SELECT id, title, body, author, created_at FROM news_posts ORDER BY created_at DESC LIMIT 50")
+        cur.execute("SELECT id, title, body, author, created_at, image_url, poll_question, poll_options FROM news_posts ORDER BY created_at DESC LIMIT 50")
         rows = cur.fetchall()
         items = []
         for row in rows:
@@ -1089,6 +1105,9 @@ def get_news():
                     "body": row["body"],
                     "author": row.get("author") or "",
                     "created_at": str(row["created_at"]),
+                    "image_url": row.get("image_url") or "",
+                    "poll_question": row.get("poll_question") or "",
+                    "poll_options": row.get("poll_options") or "",
                 })
             else:
                 items.append({
@@ -1097,6 +1116,9 @@ def get_news():
                     "body": row[2],
                     "author": row[3] or "",
                     "created_at": str(row[4]),
+                    "image_url": row[5] if len(row) > 5 else "",
+                    "poll_question": row[6] if len(row) > 6 else "",
+                    "poll_options": row[7] if len(row) > 7 else "",
                 })
         return {"posts": items}
     finally:
@@ -1108,6 +1130,9 @@ class NewsData(BaseModel):
     title: str
     body: str
     author: str | None = None
+    image_url: str | None = None
+    poll_question: str | None = None
+    poll_options: str | None = None
 
 
 @app.post("/news")
@@ -1117,8 +1142,8 @@ def create_news(data: NewsData):
     try:
         _ensure_news(cur)
         cur.execute(
-            "INSERT INTO news_posts (title, body, author) VALUES (%s, %s, %s) RETURNING id",
-            (data.title.strip(), data.body.strip(), data.author),
+            "INSERT INTO news_posts (title, body, author, image_url, poll_question, poll_options) VALUES (%s, %s, %s, %s, %s, %s) RETURNING id",
+            (data.title.strip(), data.body.strip(), data.author, data.image_url, data.poll_question, data.poll_options),
         )
         row = cur.fetchone()
         post_id = row["id"] if isinstance(row, dict) else row[0]
@@ -1136,6 +1161,28 @@ def create_news(data: NewsData):
         cur.close()
         conn.close()
 
+
+
+
+@app.post("/news/{post_id}/vote")
+def vote_news(post_id: int, data: dict):
+    conn = get_connection()
+    cur = conn.cursor()
+    try:
+        _ensure_news(cur)
+        cur.execute(
+            """
+            INSERT INTO news_votes (post_id, user_id, option_index)
+            VALUES (%s, %s, %s)
+            ON CONFLICT (post_id, user_id) DO UPDATE SET option_index = EXCLUDED.option_index
+            """,
+            (post_id, data["user_id"], data["option_index"]),
+        )
+        conn.commit()
+        return {"ok": True}
+    finally:
+        cur.close()
+        conn.close()
 
 @app.delete("/news/{post_id}")
 def delete_news(post_id: int):

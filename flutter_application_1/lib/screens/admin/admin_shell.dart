@@ -7,7 +7,6 @@ import 'tests_admin_screen.dart';
 import 'employees_admin_screen.dart';
 import 'news_admin_screen.dart';
 import 'menu_admin_screen.dart';
-import 'summary_admin_screen.dart';
 
 class AdminShell extends StatefulWidget {
   const AdminShell({super.key});
@@ -72,7 +71,6 @@ class _AdminShellState extends State<AdminShell> {
       EmployeesAdminScreen(),
       NewsAdminScreen(),
       MenuAdminScreen(),
-      SummaryAdminScreen(),
     ];
 
     return Scaffold(
@@ -90,7 +88,7 @@ class _AdminShellState extends State<AdminShell> {
                   padding: const EdgeInsets.symmetric(horizontal: 20),
                   child: Row(
                     children: [
-                      const Shaker(width:62),
+                      const Shaker(width: 96),
                       const SizedBox(width: 10),
                       Text(
                         'Панель',
@@ -129,7 +127,7 @@ class _AdminShellState extends State<AdminShell> {
                 _NavItem(
                   icon: Icons.campaign_outlined,
                   activeIcon: Icons.campaign,
-                  label: 'Новости',
+                  label: 'Лента',
                   selected: _index == 3,
                   onTap: () => setState(() => _index = 3),
                 ),
@@ -140,20 +138,32 @@ class _AdminShellState extends State<AdminShell> {
                   selected: _index == 4,
                   onTap: () => setState(() => _index = 4),
                 ),
-                _NavItem(
-                  icon: Icons.insights_outlined,
-                  activeIcon: Icons.insights,
-                  label: 'Сводка',
-                  selected: _index == 5,
-                  onTap: () => setState(() => _index = 5),
-                ),
                 const Spacer(),
                 Padding(
-                  padding: const EdgeInsets.only(bottom: 16),
-                  child: IconButton(
-                    tooltip: 'Настройки',
-                    onPressed: _openThemeSettings,
-                    icon: const Icon(Icons.settings_outlined),
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Theme.of(context).brightness == Brightness.dark
+                            ? Icons.dark_mode
+                            : Icons.light_mode,
+                        size: 20,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          Theme.of(context).brightness == Brightness.dark ? 'Тёмная' : 'Светлая',
+                          style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
+                        ),
+                      ),
+                      Switch(
+                        value: Theme.of(context).brightness == Brightness.dark,
+                        onChanged: (v) {
+                          ThemeController.instance.setMode(v ? ThemeMode.dark : ThemeMode.light);
+                        },
+                      ),
+                    ],
                   ),
                 ),
               ],
