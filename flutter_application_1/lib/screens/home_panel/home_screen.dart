@@ -580,16 +580,29 @@ class _HomeScreenState extends State<HomeScreen> {
                             ),
                           )
                         else
-                          ..._posts
-                              .take(5)
-                              .map(
-                                (p) => Padding(
+                          ..._posts.take(5).map((p) {
+                                final imageUrl = (p['image_url'] ?? '').toString();
+                                final fullImage = imageUrl.isEmpty
+                                    ? ''
+                                    : (imageUrl.startsWith('http') ? imageUrl : '${ApiConfig.baseUrl}$imageUrl');
+                                return Padding(
                                   padding: const EdgeInsets.only(bottom: 10),
                                   child: _Card(
                                     child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
+                                      crossAxisAlignment: CrossAxisAlignment.start,
                                       children: [
+                                        if (fullImage.isNotEmpty)
+                                          ClipRRect(
+                                            borderRadius: BorderRadius.circular(12),
+                                            child: Image.network(
+                                              fullImage,
+                                              height: 180,
+                                              width: double.infinity,
+                                              fit: BoxFit.cover,
+                                              errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                                            ),
+                                          ),
+                                        if (fullImage.isNotEmpty) const SizedBox(height: 10),
                                         Text(
                                           p['title'].toString(),
                                           style: const TextStyle(
@@ -602,15 +615,13 @@ class _HomeScreenState extends State<HomeScreen> {
                                           p['body'].toString(),
                                           style: const TextStyle(height: 1.35),
                                         ),
-                                        if ((p['poll_question'] ?? '')
-                                            .toString()
-                                            .isNotEmpty)
+                                        if ((p['poll_question'] ?? '').toString().isNotEmpty)
                                           poll(p),
                                       ],
                                     ),
                                   ),
-                                ),
-                              ),
+                                );
+                              }),
                       ],
                     ),
                   ),

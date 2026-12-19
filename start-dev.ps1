@@ -1,6 +1,6 @@
 $ErrorActionPreference = "Continue"
 
-$appRoot = "C:\Users\tkach\Desktop\app"
+$appRoot = "C:\Users\tkach\Desktop\kb_appV2"
 $backend = Join-Path $appRoot "kb_backend"
 $flutter = Join-Path $appRoot "flutter_application_1"
 $adb = "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe"

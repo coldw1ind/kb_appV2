@@ -88,9 +88,9 @@ class _NewsAdminScreenState extends State<NewsAdminScreen> {
           .map((c) => c.text.trim())
           .where((s) => s.isNotEmpty)
           .toList();
-      if (q.isNotEmpty && opts.length >= 2) {
+      if (q.isNotEmpty) {
         pollQ = q;
-        pollOpts = opts.join('|');
+        pollOpts = opts.isEmpty ? 'Да|Нет' : opts.join('|');
       }
     }
 
@@ -121,6 +121,12 @@ class _NewsAdminScreenState extends State<NewsAdminScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Пост опубликован')),
+        );
+      }
+    } else {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Ошибка публикации: ${res.statusCode}')),
         );
       }
     }
