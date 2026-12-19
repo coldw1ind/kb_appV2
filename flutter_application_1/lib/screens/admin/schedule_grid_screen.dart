@@ -24,6 +24,7 @@ class _ScheduleGridScreenState extends State<ScheduleGridScreen> {
 
   final ScrollController _namesVerticalController = ScrollController();
   final ScrollController _bodyVerticalController = ScrollController();
+  final ScrollController _daysHorizontalController = ScrollController();
 
   DateTime? _visibleMonth;
   bool _forceClean = false;
@@ -50,6 +51,7 @@ class _ScheduleGridScreenState extends State<ScheduleGridScreen> {
   void dispose() {
     _namesVerticalController.dispose();
     _bodyVerticalController.dispose();
+    _daysHorizontalController.dispose();
     super.dispose();
   }
 
@@ -434,45 +436,58 @@ class _ScheduleGridScreenState extends State<ScheduleGridScreen> {
   }
 
   Widget _monthSwitcher(ThemeData theme, List<DateTime> months, DateTime current) {
-    final idx = months.indexWhere((m) => m.year == current.year && m.month == current.month);
-    final i = idx < 0 ? 0 : idx;
-    return Container(
-      height: 36,
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: theme.dividerColor),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          _navIcon(
-            Icons.chevron_left,
-            i > 0 ? () => setState(() => _visibleMonth = months[i - 1]) : null,
-          ),
-          PopupMenuButton<DateTime>(
-            tooltip: 'Месяц',
-            offset: const Offset(0, 36),
-            onSelected: (m) => setState(() => _visibleMonth = m),
-            itemBuilder: (ctx) => months
-                .map((m) => PopupMenuItem(
-                      value: m,
-                      child: Text(_monthLabel(m)),
-                    ))
-                .toList(),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 6),
-              child: Text(
-                _monthLabel(current),
-                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+    return PopupMenuButton<DateTime>(
+      tooltip: 'Выбрать месяц',
+      offset: const Offset(0, 36),
+      onSelected: (m) {
+        setState(() => _visibleMonth = m);
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (_daysHorizontalController.hasClients) {
+            _daysHorizontalController.jumpTo(0);
+          }
+        });
+      },
+      itemBuilder: (ctx) => months.map((m) {
+        final now = DateTime.now();
+        final isCurrent = m.year == now.year && m.month == now.month;
+        return PopupMenuItem(
+          value: m,
+          child: Row(
+            children: [
+              Text(
+                _monthLabel(m),
+                style: TextStyle(
+                  fontWeight: isCurrent ? FontWeight.w700 : FontWeight.w500,
+                  color: isCurrent ? AppColors.accent : null,
+                ),
               ),
+              if (isCurrent) ...[
+                const SizedBox(width: 8),
+                const Icon(Icons.circle, size: 8, color: AppColors.accent),
+              ],
+            ],
+          ),
+        );
+      }).toList(),
+      child: Container(
+        height: 36,
+        padding: const EdgeInsets.symmetric(horizontal: 14),
+        decoration: BoxDecoration(
+          color: theme.colorScheme.surface,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: theme.dividerColor),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              _monthLabel(current),
+              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
             ),
-          ),
-          _navIcon(
-            Icons.chevron_right,
-            i < months.length - 1 ? () => setState(() => _visibleMonth = months[i + 1]) : null,
-          ),
-        ],
+            const SizedBox(width: 4),
+            const Icon(Icons.keyboard_arrow_down_rounded, size: 18),
+          ],
+        ),
       ),
     );
   }
@@ -618,6 +633,7 @@ class _ScheduleGridScreenState extends State<ScheduleGridScreen> {
             Expanded(
               child: needsScroll
                   ? SingleChildScrollView(
+                      controller: _daysHorizontalController,
                       scrollDirection: Axis.horizontal,
                       child: SizedBox(
                         width: totalWidth,
