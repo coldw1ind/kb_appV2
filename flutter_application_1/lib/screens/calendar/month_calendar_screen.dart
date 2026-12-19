@@ -77,8 +77,11 @@ class _CalendarScreenState extends State<CalendarScreen> {
             'mine': userId == myId ? '1' : '0',
           };
           final sig = '$userId|${item['time']}|${item['role']}';
-          final already = mapped[key]!.any((e) => '$userId|${e['time']}|${e['role']}' == sig ||
-              (e['name'] == entry['name'] && e['time'] == entry['time'] && e['role'] == entry['role']));
+          final already = mapped[key]!.any((e) =>
+              '$userId|${e['time']}|${e['role']}' == sig ||
+              (e['name'] == entry['name'] &&
+                  e['time'] == entry['time'] &&
+                  e['role'] == entry['role']));
           if (!already) mapped[key]!.add(entry);
         }
       }
@@ -108,7 +111,10 @@ class _CalendarScreenState extends State<CalendarScreen> {
       final swapsRes = await http.get(Uri.parse('${ApiConfig.baseUrl}/swaps?user_id=${AuthState.id}'));
       if (swapsRes.statusCode == 200) {
         final rows = (jsonDecode(swapsRes.body)['swaps'] ?? []) as List;
-        incoming = rows.cast<Map<String, dynamic>>().where((s) => s['to_user'] == AuthState.id && s['status'] == 'requested').toList();
+        incoming = rows
+            .cast<Map<String, dynamic>>()
+            .where((s) => s['to_user'] == AuthState.id && s['status'] == 'requested')
+            .toList();
       }
       if (!mounted) return;
       setState(() {
@@ -174,7 +180,6 @@ class _CalendarScreenState extends State<CalendarScreen> {
     await _setWish('want', start: times['start'], end: times['end']);
   }
 
-
   String _statusLabel() {
     final key = _key(_selectedDate);
     final wish = _wishes[key];
@@ -191,85 +196,38 @@ class _CalendarScreenState extends State<CalendarScreen> {
     return 'Свободно';
   }
 
-
+  // ← ИЗМЕНЕНО: теперь открывает красивый диалог _SwapEmployeeDialog
   Future<void> _askSwap() async {
     final peopleRes = await http.get(Uri.parse('${ApiConfig.baseUrl}/employees'));
-    final people = ((jsonDecode(peopleRes.body)['employees'] ?? []) as List).cast<Map<String, dynamic>>();
+    final people = ((jsonDecode(peopleRes.body)['employees'] ?? []) as List)
+        .cast<Map<String, dynamic>>();
     final others = people.where((p) => p['id'] != AuthState.id).toList();
     if (!mounted || others.isEmpty) return;
+
     final to = await showDialog<int>(
       context: context,
-      builder: (ctx) => SimpleDialog(
-        title: const Text('Кому отдать смену'),
-        children: others.map((p) => SimpleDialogOption(
-          onPressed: () => Navigator.pop(ctx, p['id'] as int),
-          child: Text(p['username'].toString()),
-        )).toList(),
+      barrierColor: Colors.black.withValues(alpha: 0.55),
+      builder: (ctx) => _SwapEmployeeDialog(
+        employees: others,
+        date: _key(_selectedDate),
       ),
     );
     if (to == null) return;
+
     await http.post(
       Uri.parse('${ApiConfig.baseUrl}/swaps'),
       headers: {'Content-Type': 'application/json'},
-      body: jsonEncode({'from_user': AuthState.id, 'to_user': to, 'date': _key(_selectedDate)}),
+      body: jsonEncode({
+        'from_user': AuthState.id,
+        'to_user': to,
+        'date': _key(_selectedDate),
+      }),
     );
     if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Запрос на обмен отправлен')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Запрос на обмен отправлен')),
+      );
     }
-  }
-
-  Future<void> _editLimits() async {
-    final res = await http.get(Uri.parse('${ApiConfig.baseUrl}/availability?user_id=${AuthState.id}'));
-    final body = jsonDecode(res.body) as Map<String, dynamic>;
-    if (!mounted) return;
-    final offs = (body['off_weekdays'] ?? '').toString().split(',').where((e) => e.isNotEmpty).toSet();
-    var max = body['max_per_week'] is int ? body['max_per_week'] as int : 5;
-    final names = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setLocal) => AlertDialog(
-          title: const Text('Ограничения'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Wrap(
-                spacing: 6,
-                children: List.generate(7, (i) {
-                  final id = '${i + 1}';
-                  final on = offs.contains(id);
-                  return FilterChip(
-                    label: Text(names[i]),
-                    selected: on,
-                    onSelected: (_) => setLocal(() => on ? offs.remove(id) : offs.add(id)),
-                  );
-                }),
-              ),
-              const SizedBox(height: 12),
-              Row(
-                children: [
-                  const Text('Макс. смен в неделю'),
-                  const Spacer(),
-                  IconButton(onPressed: () => setLocal(() => max = (max - 1).clamp(1, 7)), icon: const Icon(Icons.remove)),
-                  Text('$max'),
-                  IconButton(onPressed: () => setLocal(() => max = (max + 1).clamp(1, 7)), icon: const Icon(Icons.add)),
-                ],
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Отмена')),
-            ElevatedButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Сохранить')),
-          ],
-        ),
-      ),
-    );
-    if (ok != true) return;
-    await http.post(
-      Uri.parse('${ApiConfig.baseUrl}/availability'),
-      headers: {'Content-Type': 'application/json'},
-      body: jsonEncode({'user_id': AuthState.id, 'off_weekdays': offs.join(','), 'max_per_week': max}),
-    );
   }
 
   Color? _wishColor(String? type) {
@@ -303,169 +261,360 @@ class _CalendarScreenState extends State<CalendarScreen> {
     final mineToday = _getEventsForDay(_selectedDate).any((e) => e['mine'] == '1');
 
     return RefreshIndicator(
-              onRefresh: _load,
-              child: ListView(
-                children: [
-                  if (_incoming.isNotEmpty)
-                    ..._incoming.map((s) => ListTile(
-                          title: Text('${s['from_name']} просит отдать смену'),
-                          subtitle: Text(s['date'].toString()),
-                          trailing: TextButton(
-                            onPressed: () async {
-                              await http.post(Uri.parse('${ApiConfig.baseUrl}/swaps/${s['id']}/accept'));
-                              _load();
-                            },
-                            child: const Text('Согласен'),
-                          ),
-                        )),
-                  TableCalendar(
-                    focusedDay: _focusedDay,
-                    firstDay: _firstDate,
-                    lastDay: _lastDate,
-                    selectedDayPredicate: (day) => isSameDay(_selectedDate, day),
-                    eventLoader: (day) {
-                      final wish = _wishes[_key(day)];
-                      return wish == null ? _getEventsForDay(day) : [wish];
-                    },
-                    onDaySelected: (selected, focused) {
-                      setState(() {
-                        _selectedDate = selected;
-                        _focusedDay = focused;
-                      });
-                    },
-                    headerStyle: const HeaderStyle(formatButtonVisible: false),
-                    calendarStyle: CalendarStyle(
-                      defaultDecoration: const BoxDecoration(),
-                      weekendDecoration: const BoxDecoration(),
-                      outsideDecoration: const BoxDecoration(),
-                      selectedDecoration: const BoxDecoration(
-                        color: AppColors.coral,
-                        shape: BoxShape.circle,
-                      ),
-                      todayDecoration: BoxDecoration(
-                        color: AppColors.coral.withValues(alpha: 0.2),
-                        shape: BoxShape.circle,
-                      ),
-                      markerDecoration: const BoxDecoration(
-                        color: AppColors.coral,
-                        shape: BoxShape.circle,
-                      ),
+      onRefresh: _load,
+      child: ListView(
+        padding: const EdgeInsets.only(top: 22),
+        children: [
+          TableCalendar(
+            focusedDay: _focusedDay,
+            firstDay: _firstDate,
+            lastDay: _lastDate,
+            selectedDayPredicate: (day) => isSameDay(_selectedDate, day),
+            eventLoader: (day) {
+              final wish = _wishes[_key(day)];
+              return wish == null ? _getEventsForDay(day) : [wish];
+            },
+            onDaySelected: (selected, focused) {
+              setState(() {
+                _selectedDate = selected;
+                _focusedDay = focused;
+              });
+            },
+            headerStyle: const HeaderStyle(
+              formatButtonVisible: false,
+              titleCentered: true,
+              headerPadding: EdgeInsets.only(top: 0, bottom: 4),
+              leftChevronPadding: EdgeInsets.zero,
+              rightChevronPadding: EdgeInsets.zero,
+            ),
+            daysOfWeekHeight: 24,
+            rowHeight: 44,
+            calendarStyle: CalendarStyle(
+              defaultDecoration: const BoxDecoration(),
+              weekendDecoration: const BoxDecoration(),
+              outsideDecoration: const BoxDecoration(),
+              selectedDecoration: const BoxDecoration(
+                color: AppColors.coral,
+                shape: BoxShape.circle,
+              ),
+              todayDecoration: BoxDecoration(
+                color: AppColors.coral.withValues(alpha: 0.2),
+                shape: BoxShape.circle,
+              ),
+              markerDecoration: const BoxDecoration(
+                color: AppColors.coral,
+                shape: BoxShape.circle,
+              ),
+            ),
+            calendarBuilders: CalendarBuilders(
+              defaultBuilder: (context, date, _) {
+                final events = _getEventsForDay(date);
+                final mine = events.any((e) => e['mine'] == '1');
+                if (!mine) return null;
+                return Center(
+                  child: Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      color: AppColors.coral.withValues(alpha: 0.18),
+                      shape: BoxShape.circle,
                     ),
-                    calendarBuilders: CalendarBuilders(
-                      defaultBuilder: (context, date, _) {
-                        final events = _getEventsForDay(date);
-                        final mine = events.any((e) => e['mine'] == '1');
-                        if (!mine) return null;
-                        return Center(
-                          child: Container(
-                            width: 36,
-                            height: 36,
-                            decoration: BoxDecoration(
-                              color: AppColors.coral.withValues(alpha: 0.18),
-                              shape: BoxShape.circle,
-                            ),
-                            alignment: Alignment.center,
-                            child: Text(
-                              '${date.day}',
-                              style: const TextStyle(fontWeight: FontWeight.w700),
-                            ),
-                          ),
-                        );
-                      },
-                      markerBuilder: (context, date, events) {
-                        final type = _wishes[_key(date)]?['type'];
-                        final color = _wishColor(type);
-                        if (color == null) return const SizedBox.shrink();
-                        return Container(
-                          margin: const EdgeInsets.only(top: 5),
-                          width: 6,
-                          height: 6,
-                          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-                        );
-                      },
+                    alignment: Alignment.center,
+                    child: Text(
+                      '${date.day}',
+                      style: const TextStyle(fontWeight: FontWeight.w700),
                     ),
                   ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          '${_key(_selectedDate)} · ${isPast ? 'Прошло' : statusLabel}',
-                          style: const TextStyle(fontWeight: FontWeight.w700),
-                        ),
-                        const SizedBox(height: 12),
-                        SizedBox(
-                          width: double.infinity,
-                          height: 48,
-                          child: ElevatedButton(
-                            onPressed: (isPast || selectedWish == 'want' || mineToday)
-                                ? null
-                                : _takeShift,
-                            child: Text(isPast ? 'Прошло' : mineToday ? statusLabel : 'Взять смену'),
+                );
+              },
+              markerBuilder: (context, date, events) {
+                final type = _wishes[_key(date)]?['type'];
+                final color = _wishColor(type);
+                if (color == null) return const SizedBox.shrink();
+                return Container(
+                  margin: const EdgeInsets.only(top: 5),
+                  width: 6,
+                  height: 6,
+                  decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+                );
+              },
+            ),
+          ),
+
+          if (_incoming.isNotEmpty)
+            ..._incoming.map((s) => ListTile(
+                  title: Text('${s['from_name']} просит отдать смену'),
+                  subtitle: Text(s['date'].toString()),
+                  trailing: TextButton(
+                    onPressed: () async {
+                      await http.post(Uri.parse('${ApiConfig.baseUrl}/swaps/${s['id']}/accept'));
+                      _load();
+                    },
+                    child: const Text('Согласен'),
+                  ),
+                )),
+
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 18, 20, 8),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '${_key(_selectedDate)} · ${isPast ? 'Прошло' : statusLabel}',
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: SizedBox(
+                        height: 48,
+                        child: ElevatedButton(
+                          onPressed: (isPast || selectedWish == 'want' || mineToday)
+                              ? null
+                              : _takeShift,
+                          child: Text(
+                            isPast ? 'Прошло' : mineToday ? statusLabel : 'Взять смену',
                           ),
                         ),
-                        const SizedBox(height: 8),
-                        Row(
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: SizedBox(
+                        height: 48,
+                        child: OutlinedButton(
+                          onPressed: _askSwap,
+                          child: const Text('Обменять'),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          if (_loading)
+            const Padding(
+              padding: EdgeInsets.all(24),
+              child: Center(child: CircularProgressIndicator()),
+            )
+          else if (events.isEmpty)
+            Padding(
+              padding: const EdgeInsets.all(24),
+              child: Text(
+                'В этот день утверждённых смен нет',
+                style: textTheme.bodyMedium,
+                textAlign: TextAlign.center,
+              ),
+            )
+          else
+            ...events.map((event) {
+              final mine = event['mine'] == '1';
+              return Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
+                child: AppCard(
+                  child: Text(
+                    mine
+                        ? '${event['time']}  ${event['role']} — ${event['name']} (вы)'
+                        : '${event['time']}  ${event['role']} — ${event['name']}',
+                  ),
+                ),
+              );
+            }),
+          if (canAssemble)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+              child: SizedBox(
+                width: double.infinity,
+                height: 52,
+                child: OutlinedButton.icon(
+                  onPressed: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const ManagerScheduleScreen(),
+                      ),
+                    ).then((_) => _load());
+                  },
+                  icon: const Icon(Icons.edit_calendar_outlined, size: 20),
+                  label: const Text('Сборка графика'),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+// ← НОВЫЙ ВИДЖЕТ: диалог выбора сотрудника в стиле ShiftTimeDialog
+class _SwapEmployeeDialog extends StatelessWidget {
+  final List<Map<String, dynamic>> employees;
+  final String date;
+
+  const _SwapEmployeeDialog({
+    required this.employees,
+    required this.date,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Dialog(
+      backgroundColor: Colors.transparent,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 24),
+      child: Container(
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(28),
+          border: Border.all(color: AppColors.line),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.35),
+              blurRadius: 24,
+              offset: const Offset(0, 10),
+            ),
+          ],
+        ),
+        padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Заголовок с иконкой — как в ShiftTimeDialog
+            Row(
+              children: [
+                Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    color: AppColors.accent.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: const Icon(
+                    Icons.swap_horiz_rounded,
+                    color: AppColors.accent,
+                    size: 20,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                const Expanded(
+                  child: Text(
+                    'Кому отдать смену',
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.text,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Text(
+              date,
+              style: const TextStyle(
+                color: AppColors.textMuted,
+                fontSize: 13,
+              ),
+            ),
+            const SizedBox(height: 16),
+
+            // Список сотрудников столбиком
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxHeight: 320),
+              child: ListView.separated(
+                shrinkWrap: true,
+                padding: EdgeInsets.zero,
+                itemCount: employees.length,
+                separatorBuilder: (_, _) => const SizedBox(height: 8),
+                itemBuilder: (context, i) {
+                  final p = employees[i];
+                  final name = (p['username'] ?? p['name'] ?? 'Сотрудник').toString();
+                  final initial = name.isNotEmpty ? name[0].toUpperCase() : '?';
+                  final role = (p['role'] ?? '').toString();
+                  return Material(
+                    color: AppColors.background,
+                    borderRadius: BorderRadius.circular(16),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(16),
+                      onTap: () => Navigator.pop(context, p['id'] as int),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 10,
+                        ),
+                        child: Row(
                           children: [
-                            Expanded(child: OutlinedButton(onPressed: _askSwap, child: const Text('Обменять'))),
-                            const SizedBox(width: 8),
-                            Expanded(child: OutlinedButton(onPressed: _editLimits, child: const Text('Ограничения'))),
+                            CircleAvatar(
+                              radius: 18,
+                              backgroundColor:
+                                  AppColors.accent.withValues(alpha: 0.14),
+                              child: Text(
+                                initial,
+                                style: const TextStyle(
+                                  color: AppColors.accent,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    name,
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w600,
+                                      fontSize: 15,
+                                      color: AppColors.text,
+                                    ),
+                                  ),
+                                  if (role.isNotEmpty)
+                                    Text(
+                                      role,
+                                      style: const TextStyle(
+                                        color: AppColors.textMuted,
+                                        fontSize: 12,
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ),
+                            const Icon(
+                              Icons.chevron_right_rounded,
+                              color: AppColors.textHint,
+                            ),
                           ],
                         ),
-                      ],
-                    ),
-                  ),
-                  if (_loading)
-                    const Padding(
-                      padding: EdgeInsets.all(24),
-                      child: Center(child: CircularProgressIndicator()),
-                    )
-                  else if (events.isEmpty)
-                    Padding(
-                      padding: const EdgeInsets.all(24),
-                      child: Text(
-                        'В этот день утверждённых смен нет',
-                        style: textTheme.bodyMedium,
-                        textAlign: TextAlign.center,
-                      ),
-                    )
-                  else
-                    ...events.map((event) {
-                      final mine = event['mine'] == '1';
-                      return Padding(
-                        padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
-                        child: AppCard(
-                          child: Text(
-                            mine
-                                ? '${event['time']}  ${event['role']} — ${event['name']} (вы)'
-                                : '${event['time']}  ${event['role']} — ${event['name']}',
-                          ),
-                        ),
-                      );
-                    }),
-                  if (canAssemble)
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
-                      child: SizedBox(
-                        width: double.infinity,
-                        height: 52,
-                        child: OutlinedButton.icon(
-                          onPressed: () {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) => const ManagerScheduleScreen(),
-                              ),
-                            ).then((_) => _load());
-                          },
-                          icon: const Icon(Icons.edit_calendar_outlined, size: 20),
-                          label: const Text('Сборка графика'),
-                        ),
                       ),
                     ),
-                ],
+                  );
+                },
               ),
-            );
+            ),
+
+            const SizedBox(height: 14),
+
+            // Кнопка «Отмена» в стиле диалога времени
+            SizedBox(
+              width: double.infinity,
+              height: 46,
+              child: OutlinedButton(
+                onPressed: () => Navigator.pop(context, null),
+                style: OutlinedButton.styleFrom(
+                  side: BorderSide(color: AppColors.line),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(24),
+                  ),
+                ),
+                child: const Text('Отмена'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }

@@ -24,8 +24,6 @@ class _ScheduleGridScreenState extends State<ScheduleGridScreen> {
 
   final ScrollController _namesVerticalController = ScrollController();
   final ScrollController _bodyVerticalController = ScrollController();
-  final ScrollController _headerController = ScrollController();
-  final ScrollController _bodyHorizontalController = ScrollController();
 
   DateTime? _visibleMonth;
   bool _forceClean = false;
@@ -35,15 +33,14 @@ class _ScheduleGridScreenState extends State<ScheduleGridScreen> {
     '', 'январь', 'февраль', 'март', 'апрель', 'май', 'июнь',
     'июль', 'август', 'сентябрь', 'октябрь', 'ноябрь', 'декабрь',
   ];
-  static const _nameColumnWidth = 168.0;
-  static const _dayColumnWidth = 96.0;
-  static const _targetBartenders = 2;
-  static const _targetWaiters = 3;
+  static const _nameColumnWidth = 180.0;
+  static const _minDayColumnWidth = 72.0;
+
+  double _dayColWidth = 96;
 
   @override
   void initState() {
     super.initState();
-    _bodyHorizontalController.addListener(_onHorizontalScroll);
     _bodyVerticalController.addListener(_syncNames);
     _namesVerticalController.addListener(_syncBodyFromNames);
     _load();
@@ -53,35 +50,7 @@ class _ScheduleGridScreenState extends State<ScheduleGridScreen> {
   void dispose() {
     _namesVerticalController.dispose();
     _bodyVerticalController.dispose();
-    _headerController.dispose();
-    _bodyHorizontalController.dispose();
     super.dispose();
-  }
-
-  void _onHorizontalScroll() {
-    _syncHeader();
-    _updateVisibleMonth();
-  }
-
-  void _syncHeader() {
-    if (_headerController.hasClients &&
-        _headerController.offset != _bodyHorizontalController.offset) {
-      _headerController.jumpTo(_bodyHorizontalController.offset);
-    }
-  }
-
-  void _updateVisibleMonth() {
-    final days = _daysOrEmpty();
-    if (days.isEmpty || !_bodyHorizontalController.hasClients) return;
-    final idx = (_bodyHorizontalController.offset / _dayColumnWidth).floor()
-        .clamp(0, days.length - 1);
-    final day = days[idx];
-    final month = DateTime(day.year, day.month);
-    if (_visibleMonth == null ||
-        _visibleMonth!.year != month.year ||
-        _visibleMonth!.month != month.month) {
-      setState(() => _visibleMonth = month);
-    }
   }
 
   bool _syncing = false;
@@ -164,10 +133,7 @@ class _ScheduleGridScreenState extends State<ScheduleGridScreen> {
         _drafts = ((jsonDecode(draftsRes.body)['draft_shifts'] ?? []) as List).cast<Map<String, dynamic>>();
         _published = published;
         _loading = false;
-        final days = _daysOrEmpty();
-        if (days.isNotEmpty && _visibleMonth == null) {
-          _visibleMonth = DateTime(days.first.year, days.first.month);
-        }
+        _visibleMonth = _pickInitialMonth();
       });
     } catch (e) {
       setState(() {
@@ -175,6 +141,21 @@ class _ScheduleGridScreenState extends State<ScheduleGridScreen> {
         _loading = false;
       });
     }
+  }
+
+  DateTime? _pickInitialMonth() {
+    final days = _daysOrEmpty();
+    if (days.isEmpty) return null;
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+
+    final exact = days.where((d) => d.year == today.year && d.month == today.month);
+    if (exact.isNotEmpty) return DateTime(exact.first.year, exact.first.month);
+
+    final future = days.where((d) => d.isAfter(today));
+    if (future.isNotEmpty) return DateTime(future.first.year, future.first.month);
+
+    return DateTime(days.last.year, days.last.month);
   }
 
   List<DateTime> _daysOrEmpty() {
@@ -202,22 +183,14 @@ class _ScheduleGridScreenState extends State<ScheduleGridScreen> {
     return out;
   }
 
-  String _monthLabel(DateTime m) => '${_months[m.month]} ${m.year}';
-
-  void _jumpToMonth(DateTime month) {
+  List<DateTime> _daysForVisibleMonth() {
     final days = _daysOrEmpty();
-    final idx = days.indexWhere((d) => d.year == month.year && d.month == month.month);
-    if (idx < 0) return;
-    final offset = idx * _dayColumnWidth;
-    if (_bodyHorizontalController.hasClients) {
-      _bodyHorizontalController.animateTo(
-        offset,
-        duration: const Duration(milliseconds: 280),
-        curve: Curves.easeOut,
-      );
-    }
-    setState(() => _visibleMonth = month);
+    final m = _visibleMonth;
+    if (m == null) return days;
+    return days.where((d) => d.year == m.year && d.month == m.month).toList();
   }
+
+  String _monthLabel(DateTime m) => '${_months[m.month]} ${m.year}';
 
   String _dateKey(DateTime day) =>
       '${day.year.toString().padLeft(4, '0')}-${day.month.toString().padLeft(2, '0')}-${day.day.toString().padLeft(2, '0')}';
@@ -247,7 +220,6 @@ class _ScheduleGridScreenState extends State<ScheduleGridScreen> {
     return null;
   }
 
-  /// What employees would see after the next publish.
   String _normTime(String raw) {
     return raw
         .replaceAll('–', '-')
@@ -476,12 +448,12 @@ class _ScheduleGridScreenState extends State<ScheduleGridScreen> {
         children: [
           _navIcon(
             Icons.chevron_left,
-            i > 0 ? () => _jumpToMonth(months[i - 1]) : null,
+            i > 0 ? () => setState(() => _visibleMonth = months[i - 1]) : null,
           ),
           PopupMenuButton<DateTime>(
             tooltip: 'Месяц',
             offset: const Offset(0, 36),
-            onSelected: _jumpToMonth,
+            onSelected: (m) => setState(() => _visibleMonth = m),
             itemBuilder: (ctx) => months
                 .map((m) => PopupMenuItem(
                       value: m,
@@ -498,7 +470,7 @@ class _ScheduleGridScreenState extends State<ScheduleGridScreen> {
           ),
           _navIcon(
             Icons.chevron_right,
-            i < months.length - 1 ? () => _jumpToMonth(months[i + 1]) : null,
+            i < months.length - 1 ? () => setState(() => _visibleMonth = months[i + 1]) : null,
           ),
         ],
       ),
@@ -595,93 +567,68 @@ class _ScheduleGridScreenState extends State<ScheduleGridScreen> {
     }
   }
 
-  Widget _buildLegend() {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-      child: Wrap(
-        spacing: 16,
-        runSpacing: 8,
-        children: [
-          _legendItem(isDark ? const Color(0xFF244942) : const Color(0xFFE8F5E9), 'Смена стоит'),
-          _legendItem(isDark ? const Color(0xFF5D422F) : const Color(0xFFFFF3E0), 'Пожелание (с временем)'),
-          _legendItem(isDark ? const Color(0xFF59364F) : const Color(0xFFF5E8E6), 'Выходной'),
-          _legendItem(isDark ? const Color(0xFF3D3652) : const Color(0xFFF2EBFA), 'Пусто'),
-        ],
-      ),
-    );
-  }
-
-  Widget _legendItem(Color color, String label) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          width: 14,
-          height: 14,
-          decoration: BoxDecoration(
-            color: color,
-            borderRadius: BorderRadius.circular(3),
-            border: Border.all(color: Theme.of(context).dividerColor),
-          ),
-        ),
-        const SizedBox(width: 6),
-        Text(label, style: TextStyle(fontSize: 12, color: Theme.of(context).textTheme.bodySmall?.color)),
-      ],
-    );
-  }
-
+  // ← ИЗМЕНЕНО: месяц переключается ползунком; внутри месяца — при нехватке ширины
+  //   горизонтальный скролл строго по дням выбранного месяца
   Widget _buildGrid() {
-    final days = _daysOrEmpty();
+    final days = _daysForVisibleMonth();
     if (days.isEmpty || _employees.isEmpty) {
       return const Center(child: Text('Нет данных для отображения'));
     }
 
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SizedBox(
-          width: _nameColumnWidth,
-          child: Column(
-            children: [
-              _buildNameHeader(),
-              Expanded(
-                child: SingleChildScrollView(
-                  controller: _namesVerticalController,
-                  child: Column(children: _employees.map(_buildNameCell).toList()),
-                ),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final available = constraints.maxWidth - _nameColumnWidth;
+        final raw = available / days.length;
+        _dayColWidth = raw < _minDayColumnWidth ? _minDayColumnWidth : raw;
+
+        final totalWidth = _dayColWidth * days.length;
+        final needsScroll = totalWidth > available + 0.5;
+
+        final grid = Column(
+          children: [
+            _buildDaysHeader(days),
+            Expanded(
+              child: SingleChildScrollView(
+                controller: _bodyVerticalController,
+                child: _buildDaysBody(days),
               ),
-            ],
-          ),
-        ),
-        Expanded(
-          child: Column(
-            children: [
-              SingleChildScrollView(
-                controller: _headerController,
-                scrollDirection: Axis.horizontal,
-                physics: const NeverScrollableScrollPhysics(),
-                child: _buildDaysHeader(days),
-              ),
-              Expanded(
-                child: Scrollbar(
-                  controller: _bodyHorizontalController,
-                  thumbVisibility: true,
-                  trackVisibility: true,
-                  child: SingleChildScrollView(
-                    controller: _bodyHorizontalController,
-                    scrollDirection: Axis.horizontal,
+            ),
+          ],
+        );
+
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SizedBox(
+              width: _nameColumnWidth,
+              child: Column(
+                children: [
+                  _buildNameHeader(),
+                  Expanded(
                     child: SingleChildScrollView(
-                      controller: _bodyVerticalController,
-                      child: _buildDaysBody(days),
+                      controller: _namesVerticalController,
+                      child: Column(
+                        children: _employees.map(_buildNameCell).toList(),
+                      ),
                     ),
                   ),
-                ),
+                ],
               ),
-            ],
-          ),
-        ),
-      ],
+            ),
+            Expanded(
+              child: needsScroll
+                  ? SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: SizedBox(
+                        width: totalWidth,
+                        child: grid,
+                      ),
+                    )
+                  : grid,
+            ),
+          ],
+        );
+      },
     );
   }
 
@@ -695,7 +642,10 @@ class _ScheduleGridScreenState extends State<ScheduleGridScreen> {
         color: theme.colorScheme.surface,
         border: Border(bottom: BorderSide(color: theme.dividerColor)),
       ),
-      child: const Text('Сотрудник', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+      child: const Text(
+        'Сотрудник',
+        style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+      ),
     );
   }
 
@@ -705,51 +655,37 @@ class _ScheduleGridScreenState extends State<ScheduleGridScreen> {
     final theme = Theme.of(context);
     return Container(
       height: 64,
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      alignment: Alignment.centerLeft,
       decoration: BoxDecoration(
         border: Border(bottom: BorderSide(color: theme.dividerColor, width: 0.5)),
       ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisAlignment: MainAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(name, maxLines: 1, overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
-          if (role.isNotEmpty)
-            Text(role, style: TextStyle(fontSize: 11, color: theme.textTheme.bodySmall?.color),
-                maxLines: 1, overflow: TextOverflow.ellipsis),
+          Text(
+            name,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+          ),
+          if (role.isNotEmpty) ...[
+            const SizedBox(height: 2),
+            Text(
+              role,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 11,
+                color: theme.textTheme.bodySmall?.color,
+              ),
+            ),
+          ],
         ],
       ),
     );
-  }
-
-
-  List<int> _coverageFor(DateTime day) {
-    final date = _dateKey(day);
-    var bar = 0;
-    var wait = 0;
-    for (final emp in _employees) {
-      final userId = emp['id'] as int;
-      final draft = _draftFor(userId, date);
-      final wish = _wishFor(userId, date);
-      String? role;
-      if (draft != null) {
-        role = (draft['role'] ?? emp['employee_role'] ?? '').toString();
-      } else if (wish != null && wish['wish_type'] != 'off') {
-        final st = wish['start_time']?.toString() ?? '';
-        final et = wish['end_time']?.toString() ?? '';
-        if (st.isNotEmpty && et.isNotEmpty && st != 'null' && et != 'null') {
-          role = (emp['employee_role'] ?? '').toString();
-        }
-      }
-      if (role == null || role.isEmpty) continue;
-      if (role.contains('Бар')) {
-        bar++;
-      } else if (role.contains('Офиц')) {
-        wait++;
-      }
-    }
-    return [bar, wait];
   }
 
   Widget _buildDaysHeader(List<DateTime> days) {
@@ -760,15 +696,15 @@ class _ScheduleGridScreenState extends State<ScheduleGridScreen> {
         final weekend = _isWeekend(day);
         final today = _isToday(day);
         return Container(
-          width: _dayColumnWidth,
+          width: _dayColWidth,
           height: 56,
           alignment: Alignment.center,
           decoration: BoxDecoration(
             color: today
-                    ? AppColors.accent.withValues(alpha: isDark ? 0.22 : 0.14)
-                    : weekend
-                        ? (isDark ? const Color(0xFF3D3652) : const Color(0xFFF2EBFA))
-                        : theme.colorScheme.surface,
+                ? AppColors.accent.withValues(alpha: isDark ? 0.22 : 0.14)
+                : weekend
+                    ? (isDark ? const Color(0xFF3D3652) : const Color(0xFFF2EBFA))
+                    : theme.colorScheme.surface,
             border: Border(
               bottom: BorderSide(color: today ? AppColors.accent : theme.dividerColor),
               right: BorderSide(color: theme.dividerColor, width: 0.5),
@@ -777,18 +713,22 @@ class _ScheduleGridScreenState extends State<ScheduleGridScreen> {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Text('${day.day}',
-                  style: TextStyle(
-                    fontWeight: FontWeight.w800,
-                    fontSize: 15,
-                    color: today ? AppColors.accent : null,
-                  )),
-              Text(_weekdays[day.weekday - 1],
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                    color: weekend ? AppColors.accent : theme.textTheme.bodySmall?.color,
-                  )),
+              Text(
+                '${day.day}',
+                style: TextStyle(
+                  fontWeight: FontWeight.w800,
+                  fontSize: 15,
+                  color: today ? AppColors.accent : null,
+                ),
+              ),
+              Text(
+                _weekdays[day.weekday - 1],
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                  color: weekend ? AppColors.accent : theme.textTheme.bodySmall?.color,
+                ),
+              ),
             ],
           ),
         );
@@ -851,11 +791,20 @@ class _ScheduleGridScreenState extends State<ScheduleGridScreen> {
       content = Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Text(time.replaceAll(' ', ''),
-              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, height: 1.1),
-              textAlign: TextAlign.center),
+          Text(
+            time.replaceAll(' ', ''),
+            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, height: 1.1),
+            textAlign: TextAlign.center,
+          ),
           if (shortRole.isNotEmpty)
-            Text(shortRole, style: const TextStyle(fontSize: 10, color: AppColors.success, fontWeight: FontWeight.w600)),
+            Text(
+              shortRole,
+              style: const TextStyle(
+                fontSize: 10,
+                color: AppColors.success,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
         ],
       );
     } else if (isOff) {
@@ -868,22 +817,38 @@ class _ScheduleGridScreenState extends State<ScheduleGridScreen> {
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           if (hasTime)
-            Text('$st\n$et',
-                style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, height: 1.1, color: AppColors.warning),
-                textAlign: TextAlign.center)
+            Text(
+              '$st\n$et',
+              style: const TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+                height: 1.1,
+                color: AppColors.warning,
+              ),
+              textAlign: TextAlign.center,
+            )
           else
-            Text(wish['wish_type'] == 'can' ? 'Могу' : 'Хочу',
-                style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.warning)),
+            Text(
+              wish['wish_type'] == 'can' ? 'Могу' : 'Хочу',
+              style: const TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+                color: AppColors.warning,
+              ),
+            ),
         ],
       );
     } else {
-      content = Text('·', style: TextStyle(color: theme.textTheme.bodySmall?.color, fontSize: 16));
+      content = Text(
+        '·',
+        style: TextStyle(color: theme.textTheme.bodySmall?.color, fontSize: 16),
+      );
     }
 
     return InkWell(
       onTap: () => _editCell(userId, name, date, draft, wish),
       child: Container(
-        width: _dayColumnWidth,
+        width: _dayColWidth,
         height: 64,
         decoration: BoxDecoration(
           color: bg,
@@ -971,7 +936,14 @@ class _ShiftEditDialogState extends State<_ShiftEditDialog> {
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(widget.username, style: const TextStyle(fontSize: 18)),
-          Text(widget.date, style: TextStyle(fontSize: 14, color: Theme.of(context).textTheme.bodySmall?.color, fontWeight: FontWeight.normal)),
+          Text(
+            widget.date,
+            style: TextStyle(
+              fontSize: 14,
+              color: Theme.of(context).textTheme.bodySmall?.color,
+              fontWeight: FontWeight.normal,
+            ),
+          ),
           if (widget.wishType == 'want' || widget.wishType == 'can')
             Padding(
               padding: const EdgeInsets.only(top: 6),
@@ -997,12 +969,18 @@ class _ShiftEditDialogState extends State<_ShiftEditDialog> {
       actions: [
         if (widget.hasExisting)
           TextButton(
-            onPressed: () => Navigator.pop(context, _EditResult(start: _start, end: _end, role: _role, delete: true)),
+            onPressed: () => Navigator.pop(
+              context,
+              _EditResult(start: _start, end: _end, role: _role, delete: true),
+            ),
             child: const Text('Удалить', style: TextStyle(color: AppColors.error)),
           ),
         TextButton(onPressed: () => Navigator.pop(context), child: const Text('Отмена')),
         ElevatedButton(
-          onPressed: () => Navigator.pop(context, _EditResult(start: _start, end: _end, role: _role)),
+          onPressed: () => Navigator.pop(
+            context,
+            _EditResult(start: _start, end: _end, role: _role),
+          ),
           child: const Text('Поставить'),
         ),
       ],

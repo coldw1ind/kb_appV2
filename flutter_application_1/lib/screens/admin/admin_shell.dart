@@ -73,6 +73,8 @@ class _AdminShellState extends State<AdminShell> {
       MenuAdminScreen(),
     ];
 
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: Row(
@@ -84,25 +86,59 @@ class _AdminShellState extends State<AdminShell> {
             child: Column(
               children: [
                 const SizedBox(height: 24),
+
+                // ← ИЗМЕНЕНО: аккуратная шапка без обрезанного маскота
                 Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
                   child: Row(
                     children: [
-                      const Shaker(width: 96),
-                      const SizedBox(width: 10),
-                      Text(
-                        'Панель',
-                        style: TextStyle(
-                          fontSize: 22,
-                          fontWeight: FontWeight.w600,
-                          fontFamily: "Roboto",
-                          color: Theme.of(context).colorScheme.onSurface,
+                      // Брендовый круглый логотип (без артефактов)
+                      Container(
+                        width: 44,
+                        height: 44,
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: [
+                              AppColors.accent,
+                              AppColors.accent.withValues(alpha: 0.7),
+                            ],
+                          ),
+                          shape: BoxShape.circle,
+                          boxShadow: [
+                            BoxShadow(
+                              color: AppColors.accent.withValues(alpha: 0.35),
+                              blurRadius: 12,
+                              offset: const Offset(0, 4),
+                            ),
+                          ],
+                        ),
+                        child: const Icon(
+                          Icons.wine_bar_rounded,
+                          color: Colors.white,
+                          size: 24,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          'Панель',
+                          style: TextStyle(
+                            fontSize: 22,
+                            fontWeight: FontWeight.w600,
+                            fontFamily: "Roboto",
+                            color: Theme.of(context).colorScheme.onSurface,
+                          ),
+                          overflow: TextOverflow.ellipsis,
                         ),
                       ),
                     ],
                   ),
                 ),
+
                 const SizedBox(height: 32),
+
                 _NavItem(
                   icon: Icons.calendar_month_outlined,
                   activeIcon: Icons.calendar_month,
@@ -138,27 +174,27 @@ class _AdminShellState extends State<AdminShell> {
                   selected: _index == 4,
                   onTap: () => setState(() => _index = 4),
                 ),
+
                 const Spacer(),
+
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
                   child: Row(
                     children: [
                       Icon(
-                        Theme.of(context).brightness == Brightness.dark
-                            ? Icons.dark_mode
-                            : Icons.light_mode,
+                        isDark ? Icons.dark_mode : Icons.light_mode,
                         size: 20,
                         color: Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
-                          Theme.of(context).brightness == Brightness.dark ? 'Тёмная' : 'Светлая',
+                          isDark ? 'Тёмная' : 'Светлая',
                           style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
                         ),
                       ),
                       Switch(
-                        value: Theme.of(context).brightness == Brightness.dark,
+                        value: isDark,
                         onChanged: (v) {
                           ThemeController.instance.setMode(v ? ThemeMode.dark : ThemeMode.light);
                         },
@@ -206,13 +242,21 @@ class _NavItem extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
             child: Row(
               children: [
-                Icon(selected ? activeIcon : icon, size: 22, color: selected ? Theme.of(context).colorScheme.primary : Theme.of(context).colorScheme.onSurfaceVariant),
+                Icon(
+                  selected ? activeIcon : icon,
+                  size: 22,
+                  color: selected
+                      ? Theme.of(context).colorScheme.primary
+                      : Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
                 const SizedBox(width: 12),
                 Text(
                   label,
                   style: TextStyle(
                     fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-                    color: selected ? Theme.of(context).colorScheme.primary : Theme.of(context).colorScheme.onSurface,
+                    color: selected
+                        ? Theme.of(context).colorScheme.primary
+                        : Theme.of(context).colorScheme.onSurface,
                   ),
                 ),
               ],

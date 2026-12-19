@@ -70,30 +70,66 @@ class _LearningScreenState extends State<LearningScreen> {
         .toList();
   }
 
+  // ← ИЗМЕНЕНО: теперь карточка «Меню» выглядит точно так же, как остальные разделы
   Widget _menuCard() {
-    return Material(
-      color: AppColors.surface,
-      borderRadius: BorderRadius.circular(AppRadius.lg),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MenuScreen())),
-        child: const Padding(
-          padding: EdgeInsets.all(16),
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: Container(
+        padding: const EdgeInsets.all(18),
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(AppRadius.card),
+          boxShadow: AppShadows.subtle,
+        ),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(AppRadius.card),
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => const MenuScreen()),
+          ),
           child: Row(
             children: [
-              Icon(Icons.restaurant_menu, color: AppColors.accent),
-              SizedBox(width: 12),
-              Expanded(
+              Container(
+                width: 56,
+                height: 56,
+                decoration: BoxDecoration(
+                  color: AppColors.accent.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: const Icon(
+                  Icons.restaurant_menu,
+                  color: AppColors.accent,
+                  size: 26,
+                ),
+              ),
+              const SizedBox(width: 16),
+              const Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Меню', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
-                    SizedBox(height: 2),
-                    Text('Блюда и напитки', style: TextStyle(color: AppColors.textMuted, fontSize: 13)),
+                    Text(
+                      'Меню',
+                      style: TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.text,
+                      ),
+                    ),
+                    SizedBox(height: 4),
+                    Text(
+                      'Блюда и напитки',
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: AppColors.textMuted,
+                      ),
+                    ),
                   ],
                 ),
               ),
-              Icon(Icons.chevron_right, color: AppColors.textHint),
+              const Icon(
+                Icons.chevron_right_rounded,
+                color: AppColors.textHint,
+              ),
             ],
           ),
         ),
@@ -166,84 +202,84 @@ class _LearningScreenState extends State<LearningScreen> {
                     )
                   else
                     _menuCard(),
-                  const SizedBox(height: 12),
-                                    ..._visible.map((s) {
-                      final title = s['title'].toString();
-                      return Padding(
-                        padding: const EdgeInsets.only(bottom: 14),
-                        child: Container(
-                          padding: const EdgeInsets.all(18),
-                          decoration: BoxDecoration(
-                            color: AppColors.surface,
-                            borderRadius: BorderRadius.circular(AppRadius.card),
-                            boxShadow: AppShadows.subtle,
-                          ),
-                          child: InkWell(
-                            borderRadius: BorderRadius.circular(AppRadius.card),
-                            onTap: () {
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (_) => _SectionScreen(
-                                    sectionId: s['id'] as int,
-                                    title: title,
-                                    attempts: _attempts,
-                                  ),
+                  // ← ИЗМЕНЕНО: убрал лишний SizedBox(height: 12), т.к. отступ теперь внутри _menuCard
+                  ..._visible.map((s) {
+                    final title = s['title'].toString();
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 14),
+                      child: Container(
+                        padding: const EdgeInsets.all(18),
+                        decoration: BoxDecoration(
+                          color: AppColors.surface,
+                          borderRadius: BorderRadius.circular(AppRadius.card),
+                          boxShadow: AppShadows.subtle,
+                        ),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(AppRadius.card),
+                          onTap: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => _SectionScreen(
+                                  sectionId: s['id'] as int,
+                                  title: title,
+                                  attempts: _attempts,
                                 ),
-                              ).then((_) => _load());
-                            },
-                            child: Row(
-                              children: [
-                                Container(
-                                  width: 56,
-                                  height: 56,
-                                  decoration: BoxDecoration(
-                                    color: AppColors.accent.withValues(
-                                      alpha: 0.1,
+                              ),
+                            ).then((_) => _load());
+                          },
+                          child: Row(
+                            children: [
+                              Container(
+                                width: 56,
+                                height: 56,
+                                decoration: BoxDecoration(
+                                  color: AppColors.accent.withValues(
+                                    alpha: 0.1,
+                                  ),
+                                  borderRadius: BorderRadius.circular(16),
+                                ),
+                                child: Icon(
+                                  _iconFor(title),
+                                  color: AppColors.accent,
+                                  size: 26,
+                                ),
+                              ),
+                              const SizedBox(width: 16),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      title,
+                                      style: const TextStyle(
+                                        fontSize: 17,
+                                        fontWeight: FontWeight.w600,
+                                        color: AppColors.text,
+                                      ),
                                     ),
-                                    borderRadius: BorderRadius.circular(16),
-                                  ),
-                                  child: Icon(
-                                    _iconFor(title),
-                                    color: AppColors.accent,
-                                    size: 26,
-                                  ),
-                                ),
-                                const SizedBox(width: 16),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        title,
-                                        style: const TextStyle(
-                                          fontSize: 17,
-                                          fontWeight: FontWeight.w600,
-                                          color: AppColors.text,
-                                        ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      'Рецепты, техники, баланс вкусов',
+                                      style: TextStyle(
+                                        fontSize: 13,
+                                        color: AppColors.textMuted,
                                       ),
-                                      const SizedBox(height: 4),
-                                      Text(
-                                        'Рецепты, техники, баланс вкусов',
-                                        style: TextStyle(
-                                          fontSize: 13,
-                                          color: AppColors.textMuted,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
+                                    ),
+                                  ],
                                 ),
-                                const Icon(
-                                  Icons.chevron_right_rounded,
-                                  color: AppColors.textHint,
-                                ),
-                              ],
-                            ),
+                              ),
+                              const Icon(
+                                Icons.chevron_right_rounded,
+                                color: AppColors.textHint,
+                              ),
+                            ],
                           ),
                         ),
-                      );
-                    }),
+                      ),
+                    );
+                  }),
                   const SizedBox(height: 32),
                   const Center(
                     child: Text(

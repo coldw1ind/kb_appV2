@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:flutter_application_1/api/api_config.dart';
@@ -40,7 +41,6 @@ class _MenuScreenState extends State<MenuScreen> {
       setState(() => _loading = false);
     }
   }
-
 
   Widget _chip(String value, String label) {
     return Padding(
@@ -131,7 +131,6 @@ class _MenuScreenState extends State<MenuScreen> {
     );
   }
 
-
   Widget _thumb(Map<String, dynamic> item) {
     final raw = (item['image_url'] ?? '').toString();
     if (raw.isEmpty) {
@@ -181,58 +180,185 @@ class _MenuScreenState extends State<MenuScreen> {
   }
 
   void _open(Map<String, dynamic> item) {
-    showModalBottomSheet(
+    showDialog<void>(
       context: context,
-      showDragHandle: true,
-      backgroundColor: AppColors.surface,
-      builder: (ctx) => Padding(
-        padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if ((item['image_url'] ?? '').toString().isNotEmpty) ...[
-              ClipRRect(
-                borderRadius: BorderRadius.circular(16),
-                child: Image.network(
-                  item['image_url'].toString().startsWith('http')
-                      ? item['image_url'].toString()
-                      : '${ApiConfig.baseUrl}${item['image_url']}',
-                  height: 180,
-                  width: double.infinity,
-                  fit: BoxFit.cover,
+      barrierColor: Colors.black.withValues(alpha: 0.55),
+      builder: (_) => _MenuDetailDialog(item: item),
+    );
+  }
+}
+
+class _MenuDetailDialog extends StatelessWidget {
+  final Map<String, dynamic> item;
+
+  const _MenuDetailDialog({required this.item});
+
+  String get _imageUrl {
+    final raw = (item['image_url'] ?? '').toString();
+    if (raw.isEmpty) return '';
+    return raw.startsWith('http') ? raw : '${ApiConfig.baseUrl}$raw';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final name = item['name'].toString();
+    final kindLabel = item['kind'] == 'drink' ? 'Напиток' : 'Блюдо';
+    final category = (item['category'] ?? '').toString();
+    final price = (item['price'] ?? '').toString();
+    final description = (item['description'] ?? '').toString();
+    final composition = (item['composition'] ?? '').toString();
+    final tags = (item['tags'] ?? '').toString();
+    final url = _imageUrl;
+
+    return Dialog(
+      backgroundColor: Colors.transparent,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 40),
+      child: Container(
+        constraints: const BoxConstraints(maxWidth: 520),
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(28),
+          border: Border.all(color: AppColors.line),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.35),
+              blurRadius: 24,
+              offset: const Offset(0, 10),
+            ),
+          ],
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // ← ИЗМЕНЕНО: картинка с размытой подложкой, без полос
+              if (url.isNotEmpty) ...[
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(20),
+                  child: SizedBox(
+                    width: double.infinity,
+                    height: 240,
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        // Размытая копия на весь блок
+                        Image.network(
+                          url,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                        ),
+                        BackdropFilter(
+                          filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+                          child: Container(
+                            color: Colors.black.withValues(alpha: 0.25),
+                          ),
+                        ),
+                        // Сама картинка целиком по центру
+                        Center(
+                          child: Image.network(
+                            url,
+                            fit: BoxFit.contain,
+                            errorBuilder: (_, _, _) => const Icon(
+                              Icons.broken_image_outlined,
+                              color: AppColors.textHint,
+                              size: 40,
+                            ),
+                            loadingBuilder: (context, child, progress) {
+                              if (progress == null) return child;
+                              return const CircularProgressIndicator(
+                                color: AppColors.accent,
+                              );
+                            },
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+              ],
+
+              Text(
+                name,
+                style: const TextStyle(
+                  fontSize: 24,
+                  fontWeight: FontWeight.w700,
+                  fontFamily: "Roboto",
+                  color: AppColors.text,
                 ),
               ),
-              const SizedBox(height: 12),
-            ],
-            Text(item['name'].toString(), style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700, fontFamily: "Roboto")),
-            const SizedBox(height: 4),
-            Text('${item['kind'] == 'drink' ? 'Напиток' : 'Блюдо'} · ${item['category']}',
-                style: const TextStyle(color: AppColors.textMuted)),
-            if ((item['price'] ?? '').toString().isNotEmpty) ...[
-              const SizedBox(height: 8),
-              Text(item['price'].toString(), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.accent)),
-            ],
-            if ((item['description'] ?? '').toString().isNotEmpty) ...[
-              const SizedBox(height: 14),
-              Text(item['description'].toString(), style: const TextStyle(height: 1.4)),
-            ],
-            if ((item['composition'] ?? '').toString().isNotEmpty) ...[
-              const SizedBox(height: 14),
-              const Text('Состав', style: TextStyle(fontWeight: FontWeight.w700)),
               const SizedBox(height: 4),
-              Text(item['composition'].toString(), style: const TextStyle(height: 1.4)),
-            ],
-            if ((item['tags'] ?? '').toString().isNotEmpty) ...[
-              const SizedBox(height: 14),
-              Wrap(
-                spacing: 6,
-                children: item['tags'].toString().split(',').map((t) => t.trim()).where((t) => t.isNotEmpty).map((t) {
-                  return Chip(label: Text(t), visualDensity: VisualDensity.compact);
-                }).toList(),
+
+              Text(
+                '$kindLabel${category.isNotEmpty ? ' · $category' : ''}',
+                style: const TextStyle(color: AppColors.textMuted),
+              ),
+
+              if (price.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                Text(
+                  price,
+                  style: const TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.accent,
+                  ),
+                ),
+              ],
+
+              if (description.isNotEmpty) ...[
+                const SizedBox(height: 14),
+                Text(description, style: const TextStyle(height: 1.4)),
+              ],
+
+              if (composition.isNotEmpty) ...[
+                const SizedBox(height: 14),
+                const Text(
+                  'Состав',
+                  style: TextStyle(fontWeight: FontWeight.w700),
+                ),
+                const SizedBox(height: 4),
+                Text(composition, style: const TextStyle(height: 1.4)),
+              ],
+
+              if (tags.isNotEmpty) ...[
+                const SizedBox(height: 14),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: tags
+                      .split(',')
+                      .map((t) => t.trim())
+                      .where((t) => t.isNotEmpty)
+                      .map((t) => Chip(
+                            label: Text(t),
+                            visualDensity: VisualDensity.compact,
+                          ))
+                      .toList(),
+                ),
+              ],
+
+              const SizedBox(height: 18),
+
+              SizedBox(
+                width: double.infinity,
+                height: 46,
+                child: OutlinedButton(
+                  onPressed: () => Navigator.pop(context),
+                  style: OutlinedButton.styleFrom(
+                    side: BorderSide(color: AppColors.line),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(24),
+                    ),
+                  ),
+                  child: const Text('Закрыть'),
+                ),
               ),
             ],
-          ],
+          ),
         ),
       ),
     );

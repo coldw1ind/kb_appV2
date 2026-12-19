@@ -57,7 +57,7 @@ class RollingNavigationBar extends StatelessWidget {
   static const tabs = [
     ('Главная', Icons.home_outlined, Icons.home_rounded),
     ('Смены', Icons.calendar_month_outlined, Icons.calendar_month_rounded),
-    ('Учёба', Icons.school_outlined, Icons.school_rounded),
+    ('Обучение', Icons.school_outlined, Icons.school_rounded),
     ('Успехи', Icons.emoji_events_outlined, Icons.emoji_events_rounded),
     ('Команда', Icons.people_outline, Icons.people_rounded),
   ];

@@ -28,7 +28,8 @@ class _CalendarTabState extends State<CalendarTab> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const SectionTitle('Смены', Icons.calendar_month_rounded),
-                  const SizedBox(height: 12),
+                  // ← ИЗМЕНЕНО: отступ между «Смены» и переключателем увеличен с 12 до 20
+                  const SizedBox(height: 20),
                   CalendarChange(
                     isMonthView: _isMonthView,
                     onViewChanged: (isMonth) =>
