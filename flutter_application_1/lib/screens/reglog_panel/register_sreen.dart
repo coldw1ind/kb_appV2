@@ -1,6 +1,6 @@
 import 'package:flutter_application_1/widgets/club.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_application_1/screens/reglog_panel/login_screen.dart';
+import 'package:flutter_application_1/api/auth_state.dart';
 import 'dart:convert';
 import '../../api/api_config.dart';
 import 'package:http/http.dart' as http;
@@ -71,13 +71,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
     super.dispose();
   }
 
-  void _goToLoginScreen() {
-    Navigator.pushReplacement(
-      context,
-      MaterialPageRoute(builder: (context) => const LoginScreen()),
-    );
-  }
-
   Future<String?> registerUser() async {
     final url = Uri.parse("$_baseUrl/register");
 
@@ -88,7 +81,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
       final response = await http
           .post(
             url,
-            headers: {"Content-Type": "application/json"},
+            headers: {
+              "Content-Type": "application/json",
+              "Authorization": "Bearer ${AuthState.registrationToken}",
+            },
             body: jsonEncode({
               "username": _usernameController.text.trim(),
               "email": _emailController.text.trim(),
@@ -100,6 +96,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
           .timeout(const Duration(seconds: 12));
 
       if (response.statusCode == 200) return null;
+      if (response.statusCode == 401) return 'Войдите в панель заново';
+      if (response.statusCode == 403) {
+        return 'Недостаточно прав для создания сотрудника';
+      }
       return response.statusCode == 422
           ? "Проверьте данные и адрес почты"
           : "Регистрация не удалась. Проверьте данные или попробуйте позже.";
@@ -121,7 +121,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const ClubBanner('Регистрация', 'Создай аккаунт в академии'),
+                  const ClubBanner(
+                    'Новый сотрудник',
+                    'Учётная запись академии',
+                  ),
                   const SizedBox(height: 24),
                   TextField(
                     controller: _usernameController,
@@ -195,7 +198,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                 ).showSnackBar(SnackBar(content: Text(error)));
                                 return;
                               }
-                              _goToLoginScreen();
+                              Navigator.pop(context, true);
                             },
                       child: _isLoading
                           ? const SizedBox(
@@ -212,8 +215,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   const SizedBox(height: 16),
                   Center(
                     child: TextButton(
-                      onPressed: _goToLoginScreen,
-                      child: const Text('Уже есть аккаунт? Войти'),
+                      onPressed: () => Navigator.pop(context),
+                      child: const Text('Отмена'),
                     ),
                   ),
                   const SizedBox(height: 20),

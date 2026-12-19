@@ -33,23 +33,36 @@ class _TestsAdminScreenState extends State<TestsAdminScreen> {
     try {
       final all = <_Section>[];
       for (final role in _roles) {
-        final res = await http.get(Uri.parse('${ApiConfig.baseUrl}/sections?role=$role'));
+        final res = await http.get(
+          Uri.parse('${ApiConfig.baseUrl}/sections?role=$role'),
+        );
         if (res.statusCode != 200) continue;
-        final sections = ((jsonDecode(res.body)['sections'] ?? []) as List).cast<Map<String, dynamic>>();
+        final sections = ((jsonDecode(res.body)['sections'] ?? []) as List)
+            .cast<Map<String, dynamic>>();
         for (final s in sections) {
           final id = s['id'] as int;
-          final testsRes = await http.get(Uri.parse('${ApiConfig.baseUrl}/tests?section_id=$id'));
+          final testsRes = await http.get(
+            Uri.parse('${ApiConfig.baseUrl}/tests?section_id=$id'),
+          );
           final tests = testsRes.statusCode == 200
-              ? ((jsonDecode(testsRes.body)['tests'] ?? []) as List).cast<Map<String, dynamic>>()
+              ? ((jsonDecode(testsRes.body)['tests'] ?? []) as List)
+                    .cast<Map<String, dynamic>>()
               : <Map<String, dynamic>>[];
-          all.add(_Section(
-            id: id,
-            title: s['title'].toString(),
-            role: s['role'].toString(),
-            tests: tests
-                .map((t) => _TestItem(id: t['id'] as int, title: t['title'].toString()))
-                .toList(),
-          ));
+          all.add(
+            _Section(
+              id: id,
+              title: s['title'].toString(),
+              role: s['role'].toString(),
+              tests: tests
+                  .map(
+                    (t) => _TestItem(
+                      id: t['id'] as int,
+                      title: t['title'].toString(),
+                    ),
+                  )
+                  .toList(),
+            ),
+          );
         }
       }
       if (!mounted) return;
@@ -67,11 +80,15 @@ class _TestsAdminScreenState extends State<TestsAdminScreen> {
     }
   }
 
-  List<_Section> get _visible {
-    if (_roleFilter == 'Все') return _sections;
-    return _sections.where((s) => s.role == _roleFilter).toList();
-  }
-
+  String query = '';
+  List<_Section> get _visible => _sections
+      .where(
+        (s) =>
+            (_roleFilter == 'Все' || s.role == _roleFilter) &&
+            (s.title.toLowerCase().contains(query) ||
+                s.tests.any((t) => t.title.toLowerCase().contains(query))),
+      )
+      .toList();
   Future<void> _createSection() async {
     final title = TextEditingController();
     var role = 'Официант';
@@ -92,30 +109,36 @@ class _TestsAdminScreenState extends State<TestsAdminScreen> {
             fontWeight: FontWeight.w500,
           );
           InputDecoration deco(String label) => InputDecoration(
-                labelText: label,
-                labelStyle: labelStyle,
-                floatingLabelStyle: labelStyle,
-                isDense: true,
-                filled: true,
-                fillColor: AppColors.background,
-                contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14),
-                  borderSide: const BorderSide(color: AppColors.line),
-                ),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14),
-                  borderSide: const BorderSide(color: AppColors.line),
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14),
-                  borderSide: const BorderSide(color: AppColors.accent, width: 1.5),
-                ),
-              );
+            labelText: label,
+            labelStyle: labelStyle,
+            floatingLabelStyle: labelStyle,
+            isDense: true,
+            filled: true,
+            fillColor: AppColors.background,
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 14,
+              vertical: 14,
+            ),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(14),
+              borderSide: const BorderSide(color: AppColors.line),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(14),
+              borderSide: const BorderSide(color: AppColors.line),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(14),
+              borderSide: const BorderSide(color: AppColors.accent, width: 1.5),
+            ),
+          );
 
           return Dialog(
             backgroundColor: Colors.transparent,
-            insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 28),
+            insetPadding: const EdgeInsets.symmetric(
+              horizontal: 16,
+              vertical: 28,
+            ),
             child: Container(
               constraints: const BoxConstraints(maxWidth: 480),
               decoration: BoxDecoration(
@@ -165,7 +188,10 @@ class _TestsAdminScreenState extends State<TestsAdminScreen> {
                         ),
                         IconButton(
                           onPressed: () => Navigator.pop(ctx, false),
-                          icon: const Icon(Icons.close_rounded, color: AppColors.textMuted),
+                          icon: const Icon(
+                            Icons.close_rounded,
+                            color: AppColors.textMuted,
+                          ),
                         ),
                         const SizedBox(width: 4),
                         SizedBox(
@@ -197,11 +223,16 @@ class _TestsAdminScreenState extends State<TestsAdminScreen> {
                       dropdownColor: AppColors.surface,
                       borderRadius: BorderRadius.circular(16),
                       menuMaxHeight: 240,
-                      icon: const Icon(Icons.expand_more_rounded, color: AppColors.textMuted),
+                      icon: const Icon(
+                        Icons.expand_more_rounded,
+                        color: AppColors.textMuted,
+                      ),
                       style: fieldTextStyle,
                       decoration: deco('Роль'),
                       items: _roles
-                          .map((r) => DropdownMenuItem(value: r, child: Text(r)))
+                          .map(
+                            (r) => DropdownMenuItem(value: r, child: Text(r)),
+                          )
                           .toList(),
                       onChanged: (v) => setLocal(() => role = v ?? role),
                     ),
@@ -242,30 +273,36 @@ class _TestsAdminScreenState extends State<TestsAdminScreen> {
             fontWeight: FontWeight.w500,
           );
           InputDecoration deco(String label) => InputDecoration(
-                labelText: label,
-                labelStyle: labelStyle,
-                floatingLabelStyle: labelStyle,
-                isDense: true,
-                filled: true,
-                fillColor: AppColors.background,
-                contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14),
-                  borderSide: const BorderSide(color: AppColors.line),
-                ),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14),
-                  borderSide: const BorderSide(color: AppColors.line),
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14),
-                  borderSide: const BorderSide(color: AppColors.accent, width: 1.5),
-                ),
-              );
+            labelText: label,
+            labelStyle: labelStyle,
+            floatingLabelStyle: labelStyle,
+            isDense: true,
+            filled: true,
+            fillColor: AppColors.background,
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 14,
+              vertical: 14,
+            ),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(14),
+              borderSide: const BorderSide(color: AppColors.line),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(14),
+              borderSide: const BorderSide(color: AppColors.line),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(14),
+              borderSide: const BorderSide(color: AppColors.accent, width: 1.5),
+            ),
+          );
 
           return Dialog(
             backgroundColor: Colors.transparent,
-            insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 28),
+            insetPadding: const EdgeInsets.symmetric(
+              horizontal: 16,
+              vertical: 28,
+            ),
             child: Container(
               constraints: const BoxConstraints(maxWidth: 480),
               decoration: BoxDecoration(
@@ -315,7 +352,10 @@ class _TestsAdminScreenState extends State<TestsAdminScreen> {
                         ),
                         IconButton(
                           onPressed: () => Navigator.pop(ctx, false),
-                          icon: const Icon(Icons.close_rounded, color: AppColors.textMuted),
+                          icon: const Icon(
+                            Icons.close_rounded,
+                            color: AppColors.textMuted,
+                          ),
                         ),
                         const SizedBox(width: 4),
                         SizedBox(
@@ -347,11 +387,16 @@ class _TestsAdminScreenState extends State<TestsAdminScreen> {
                       dropdownColor: AppColors.surface,
                       borderRadius: BorderRadius.circular(16),
                       menuMaxHeight: 240,
-                      icon: const Icon(Icons.expand_more_rounded, color: AppColors.textMuted),
+                      icon: const Icon(
+                        Icons.expand_more_rounded,
+                        color: AppColors.textMuted,
+                      ),
                       style: fieldTextStyle,
                       decoration: deco('Роль'),
                       items: _roles
-                          .map((r) => DropdownMenuItem(value: r, child: Text(r)))
+                          .map(
+                            (r) => DropdownMenuItem(value: r, child: Text(r)),
+                          )
                           .toList(),
                       onChanged: (v) => setLocal(() => role = v ?? role),
                     ),
@@ -373,7 +418,9 @@ class _TestsAdminScreenState extends State<TestsAdminScreen> {
   }
 
   Future<void> _deleteSection(_Section section) async {
-    final ok = await _confirm('Удалить раздел «${section.title}» и все его тесты?');
+    final ok = await _confirm(
+      'Удалить раздел «${section.title}» и все его тесты?',
+    );
     if (!ok) return;
     await http.delete(Uri.parse('${ApiConfig.baseUrl}/sections/${section.id}'));
     await _load();
@@ -388,17 +435,23 @@ class _TestsAdminScreenState extends State<TestsAdminScreen> {
         loadExisting: existing == null
             ? null
             : () async {
-                final res = await http.get(Uri.parse('${ApiConfig.baseUrl}/tests/${existing.id}'));
+                final res = await http.get(
+                  Uri.parse('${ApiConfig.baseUrl}/tests/${existing.id}'),
+                );
                 if (res.statusCode != 200) return <_QuestionDraft>[];
                 final body = jsonDecode(res.body) as Map<String, dynamic>;
                 final qs = (body['questions'] ?? []) as List;
                 return qs.map((q) {
                   final item = q as Map<String, dynamic>;
-                  final opts = ((item['options'] ?? []) as List).map((e) => e.toString()).toList();
+                  final opts = ((item['options'] ?? []) as List)
+                      .map((e) => e.toString())
+                      .toList();
                   return _QuestionDraft(
                     text: item['question'].toString(),
                     options: opts.isEmpty ? ['', ''] : opts,
-                    correct: item['correct_index'] is int ? item['correct_index'] as int : 0,
+                    correct: item['correct_index'] is int
+                        ? item['correct_index'] as int
+                        : 0,
                   );
                 }).toList();
               },
@@ -433,10 +486,13 @@ class _TestsAdminScreenState extends State<TestsAdminScreen> {
   }
 
   Future<void> _showResults(_TestItem test) async {
-    final res = await http.get(Uri.parse('${ApiConfig.baseUrl}/tests/${test.id}/results'));
+    final res = await http.get(
+      Uri.parse('${ApiConfig.baseUrl}/tests/${test.id}/results'),
+    );
     if (!mounted) return;
     final items = res.statusCode == 200
-        ? ((jsonDecode(res.body)['results'] ?? []) as List).cast<Map<String, dynamic>>()
+        ? ((jsonDecode(res.body)['results'] ?? []) as List)
+              .cast<Map<String, dynamic>>()
         : <Map<String, dynamic>>[];
     await showDialog(
       context: context,
@@ -469,7 +525,10 @@ class _TestsAdminScreenState extends State<TestsAdminScreen> {
                 ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Закрыть')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Закрыть'),
+          ),
         ],
       ),
     );
@@ -489,8 +548,14 @@ class _TestsAdminScreenState extends State<TestsAdminScreen> {
         title: const Text('Подтвердить'),
         content: Text(text),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Отмена')),
-          ElevatedButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Удалить')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Отмена'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Удалить'),
+          ),
         ],
       ),
     );
@@ -519,13 +584,17 @@ class _TestsAdminScreenState extends State<TestsAdminScreen> {
         colors: [Color(0xFF2E8B57), Color(0xFF164832)],
       );
     }
-    if (t.contains('менедж') || t.contains('управл') || t.contains('персонал')) {
+    if (t.contains('менедж') ||
+        t.contains('управл') ||
+        t.contains('персонал')) {
       return const _CourseCover(
         icon: Icons.groups_rounded,
         colors: [Color(0xFF3D6FB4), Color(0xFF1E335C)],
       );
     }
-    if (t.contains('безопас') || t.contains('санитар') || t.contains(' hygiene')) {
+    if (t.contains('безопас') ||
+        t.contains('санитар') ||
+        t.contains(' hygiene')) {
       return const _CourseCover(
         icon: Icons.health_and_safety_rounded,
         colors: [Color(0xFFB43D5C), Color(0xFF5C1E2C)],
@@ -550,101 +619,125 @@ class _TestsAdminScreenState extends State<TestsAdminScreen> {
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : _error != null
-              ? Center(child: Text(_error!))
-              : Column(
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
-                      child: Row(
-                        children: [
-                          const Expanded(
-                            child: Text(
-                              'Курсы',
-                              style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
-                            ),
+          ? Center(child: Text(_error!))
+          : Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
+                  child: Row(
+                    children: [
+                      const Expanded(
+                        child: Text(
+                          'Курсы',
+                          style: TextStyle(
+                            fontSize: 22,
+                            fontWeight: FontWeight.w800,
                           ),
-                          Text(
-                            '${_visible.length} разделов',
-                            style: TextStyle(color: theme.textTheme.bodySmall?.color),
+                        ),
+                      ),
+                      Text(
+                        '${_visible.length} разделов',
+                        style: TextStyle(
+                          color: theme.textTheme.bodySmall?.color,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+                  child: TextFormField(
+                    initialValue: query,
+                    onChanged: (v) =>
+                        setState(() => query = v.trim().toLowerCase()),
+                    decoration: const InputDecoration(
+                      prefixIcon: Icon(Icons.search),
+                      hintText: 'Поиск по курсам и тестам',
+                    ),
+                  ),
+                ),
+                SizedBox(
+                  height: 40,
+                  child: ListView(
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    children: ['Все', ..._roles].map((r) {
+                      final selected = r == _roleFilter;
+                      return Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: ChoiceChip(
+                          label: Text(r),
+                          selected: selected,
+                          onSelected: (_) => setState(() => _roleFilter = r),
+                        ),
+                      );
+                    }).toList(),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Expanded(
+                  child: _visible.isEmpty
+                      ? const Center(
+                          child: Text(
+                            'Разделов пока нет',
+                            style: TextStyle(color: AppColors.textMuted),
                           ),
-                        ],
-                      ),
-                    ),
-                    SizedBox(
-                      height: 40,
-                      child: ListView(
-                        scrollDirection: Axis.horizontal,
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        children: ['Все', ..._roles].map((r) {
-                          final selected = r == _roleFilter;
-                          return Padding(
-                            padding: const EdgeInsets.only(right: 8),
-                            child: ChoiceChip(
-                              label: Text(r),
-                              selected: selected,
-                              onSelected: (_) => setState(() => _roleFilter = r),
-                            ),
-                          );
-                        }).toList(),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Expanded(
-                      child: _visible.isEmpty
-                          ? const Center(
-                              child: Text(
-                                'Разделов пока нет',
-                                style: TextStyle(color: AppColors.textMuted),
-                              ),
-                            )
-                          : LayoutBuilder(
-                              builder: (context, constraints) {
-                                final width = constraints.maxWidth;
-                                final crossAxisCount = width >= 1100
-                                    ? 4
-                                    : width >= 760
-                                        ? 3
-                                        : 2;
+                        )
+                      : LayoutBuilder(
+                          builder: (context, constraints) {
+                            final width = constraints.maxWidth;
+                            final crossAxisCount = width < 460
+                                ? 1
+                                : width >= 1100
+                                ? 4
+                                : width >= 760
+                                ? 3
+                                : 2;
 
-                                return GridView.builder(
-                                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 96),
-                                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                            return GridView.builder(
+                              padding: const EdgeInsets.fromLTRB(16, 4, 16, 96),
+                              gridDelegate:
+                                  SliverGridDelegateWithFixedCrossAxisCount(
                                     crossAxisCount: crossAxisCount,
                                     crossAxisSpacing: 12,
                                     mainAxisSpacing: 12,
-                                    childAspectRatio: 0.86,
+                                    mainAxisExtent: 246,
                                   ),
-                                  itemCount: _visible.length,
-                                  itemBuilder: (context, i) {
-                                    final section = _visible[i];
-                                    return _SectionTile(
-                                      section: section,
-                                      cover: _coverFor(section),
-                                      onTap: () async {
-                                        await Navigator.push(
-                                          context,
-                                          MaterialPageRoute(
-                                            builder: (_) => _SectionDetail(
-                                              section: section,
-                                              onAdd: () => _editTest(section: section),
-                                              onEdit: (t) => _editTest(section: section, existing: t),
-                                              onDelete: _deleteTest,
-                                              onResults: _showResults,
-                                            ),
+                              itemCount: _visible.length,
+                              itemBuilder: (context, i) {
+                                final section = _visible[i];
+                                return _SectionTile(
+                                  section: section,
+                                  cover: _coverFor(section),
+                                  onTap: () async {
+                                    await Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (_) => _SectionDetail(
+                                          section: section,
+                                          onAdd: () =>
+                                              _editTest(section: section),
+                                          onEdit: (t) => _editTest(
+                                            section: section,
+                                            existing: t,
                                           ),
-                                        );
-                                        _load();
-                                      },
-                                      onEdit: () => _renameSection(section),
-                                      onDelete: () => _deleteSection(section),
+                                          onDelete: _deleteTest,
+                                          onResults: _showResults,
+                                        ),
+                                      ),
                                     );
+                                    _load();
                                   },
+                                  onEdit: () => _renameSection(section),
+                                  onDelete: () => _deleteSection(section),
                                 );
                               },
-                            ),
-                    ),
-                  ],
+                            );
+                          },
+                        ),
                 ),
+              ],
+            ),
     );
   }
 }
@@ -732,7 +825,10 @@ class _SectionTile extends StatelessWidget {
                     left: 10,
                     top: 10,
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
                       decoration: BoxDecoration(
                         color: Colors.black.withValues(alpha: 0.35),
                         borderRadius: BorderRadius.circular(10),
@@ -843,7 +939,12 @@ class _Section {
   final String title;
   final String role;
   final List<_TestItem> tests;
-  _Section({required this.id, required this.title, required this.role, required this.tests});
+  _Section({
+    required this.id,
+    required this.title,
+    required this.role,
+    required this.tests,
+  });
 }
 
 class _TestItem {
@@ -856,22 +957,32 @@ class _QuestionDraft {
   final TextEditingController text;
   final List<TextEditingController> options;
   int correct;
-  _QuestionDraft({required String text, required List<String> options, required this.correct})
-      : text = TextEditingController(text: text),
-        options = options.map((e) => TextEditingController(text: e)).toList();
+  _QuestionDraft({
+    required String text,
+    required List<String> options,
+    required this.correct,
+  }) : text = TextEditingController(text: text),
+       options = options.map((e) => TextEditingController(text: e)).toList();
 
   Map<String, dynamic> toJson() => {
-        'question': text.text.trim(),
-        'options': options.map((e) => e.text.trim()).where((e) => e.isNotEmpty).toList(),
-        'correct_index': correct,
-      };
+    'question': text.text.trim(),
+    'options': options
+        .map((e) => e.text.trim())
+        .where((e) => e.isNotEmpty)
+        .toList(),
+    'correct_index': correct,
+  };
 }
 
 class _TestDraft {
   final String title;
   final List<_QuestionDraft> questions;
   final bool isAttestation;
-  _TestDraft({required this.title, required this.questions, this.isAttestation = false});
+  _TestDraft({
+    required this.title,
+    required this.questions,
+    this.isAttestation = false,
+  });
 }
 
 class _TestEditorDialog extends StatefulWidget {
@@ -900,7 +1011,13 @@ class _TestEditorDialogState extends State<_TestEditorDialog> {
     super.initState();
     _title = TextEditingController(text: widget.initialTitle);
     _questions = widget.initialQuestions
-        .map((q) => _QuestionDraft(text: q.text.text, options: q.options.map((c) => c.text).toList(), correct: q.correct))
+        .map(
+          (q) => _QuestionDraft(
+            text: q.text.text,
+            options: q.options.map((c) => c.text).toList(),
+            correct: q.correct,
+          ),
+        )
         .toList();
     if (widget.loadExisting != null) {
       _loading = true;
@@ -923,18 +1040,30 @@ class _TestEditorDialogState extends State<_TestEditorDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: Text(widget.initialTitle.isEmpty ? 'Новый тест' : 'Редактировать тест'),
+      title: Text(
+        widget.initialTitle.isEmpty ? 'Новый тест' : 'Редактировать тест',
+      ),
       content: SizedBox(
         width: 520,
         child: _loading
-            ? const SizedBox(height: 120, child: Center(child: CircularProgressIndicator()))
+            ? const SizedBox(
+                height: 120,
+                child: Center(child: CircularProgressIndicator()),
+              )
             : SingleChildScrollView(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    TextField(controller: _title, decoration: const InputDecoration(labelText: 'Название теста')),
+                    TextField(
+                      controller: _title,
+                      decoration: const InputDecoration(
+                        labelText: 'Название теста',
+                      ),
+                    ),
                     const SizedBox(height: 12),
-                    ..._questions.asMap().entries.map((e) => _questionCard(e.key, e.value)),
+                    ..._questions.asMap().entries.map(
+                      (e) => _questionCard(e.key, e.value),
+                    ),
                     Align(
                       alignment: Alignment.centerLeft,
                       child: TextButton.icon(
@@ -951,18 +1080,36 @@ class _TestEditorDialogState extends State<_TestEditorDialog> {
         Row(
           children: [
             const Text('Аттестация'),
-            Switch(value: _attestation, onChanged: (v) => setState(() => _attestation = v)),
+            Switch(
+              value: _attestation,
+              onChanged: (v) => setState(() => _attestation = v),
+            ),
           ],
         ),
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Отмена')),
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Отмена'),
+        ),
         ElevatedButton(
           onPressed: () {
             final title = _title.text.trim();
             if (title.isEmpty) return;
             final clean = _questions
-                .where((q) => q.text.text.trim().isNotEmpty && q.options.where((o) => o.text.trim().isNotEmpty).length >= 2)
+                .where(
+                  (q) =>
+                      q.text.text.trim().isNotEmpty &&
+                      q.options.where((o) => o.text.trim().isNotEmpty).length >=
+                          2,
+                )
                 .toList();
-            Navigator.pop(context, _TestDraft(title: title, questions: clean, isAttestation: _attestation));
+            Navigator.pop(
+              context,
+              _TestDraft(
+                title: title,
+                questions: clean,
+                isAttestation: _attestation,
+              ),
+            );
           },
           child: const Text('Сохранить'),
         ),
@@ -1005,7 +1152,9 @@ class _TestEditorDialogState extends State<_TestEditorDialog> {
                     Expanded(
                       child: TextField(
                         controller: e.value,
-                        decoration: InputDecoration(labelText: 'Вариант ${e.key + 1}'),
+                        decoration: InputDecoration(
+                          labelText: 'Вариант ${e.key + 1}',
+                        ),
                       ),
                     ),
                     if (q.options.length > 2)
@@ -1024,7 +1173,8 @@ class _TestEditorDialogState extends State<_TestEditorDialog> {
           Align(
             alignment: Alignment.centerLeft,
             child: TextButton(
-              onPressed: () => setState(() => q.options.add(TextEditingController())),
+              onPressed: () =>
+                  setState(() => q.options.add(TextEditingController())),
               child: const Text('Ещё вариант'),
             ),
           ),
@@ -1121,11 +1271,13 @@ class _SectionDetail extends StatelessWidget {
           : LayoutBuilder(
               builder: (context, constraints) {
                 final width = constraints.maxWidth;
-                final crossAxisCount = width >= 1100
+                final crossAxisCount = width < 460
+                    ? 1
+                    : width >= 1100
                     ? 4
                     : width >= 760
-                        ? 3
-                        : 2;
+                    ? 3
+                    : 2;
 
                 return GridView.builder(
                   padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
@@ -1133,7 +1285,7 @@ class _SectionDetail extends StatelessWidget {
                     crossAxisCount: crossAxisCount,
                     crossAxisSpacing: 12,
                     mainAxisSpacing: 12,
-                    childAspectRatio: 0.86,
+                    mainAxisExtent: 246,
                   ),
                   itemCount: section.tests.length,
                   itemBuilder: (context, i) {

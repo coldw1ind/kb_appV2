@@ -63,14 +63,15 @@ class _LearningScreenState extends State<LearningScreen> {
     }
   }
 
-  List<Map<String, dynamic>> get _visible {
-    if (_roleFilter == 'Все') return _sections;
-    return _sections
-        .where((s) => (s['role'] ?? '').toString() == _roleFilter)
-        .toList();
-  }
+  String query = '';
+  List<Map<String, dynamic>> get _visible => _sections
+      .where(
+        (s) =>
+            (_roleFilter == 'Все' || s['role'] == _roleFilter) &&
+            s['title'].toString().toLowerCase().contains(query),
+      )
+      .toList();
 
-  // ← ИЗМЕНЕНО: теперь карточка «Меню» выглядит точно так же, как остальные разделы
   Widget _menuCard() {
     return Padding(
       padding: const EdgeInsets.only(bottom: 14),
@@ -169,7 +170,18 @@ class _LearningScreenState extends State<LearningScreen> {
                       height: 1.4,
                     ),
                   ),
-                  const SizedBox(height: 16),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    child: TextFormField(
+                      initialValue: query,
+                      onChanged: (v) =>
+                          setState(() => query = v.trim().toLowerCase()),
+                      decoration: const InputDecoration(
+                        prefixIcon: Icon(Icons.search),
+                        hintText: 'Поиск по курсам',
+                      ),
+                    ),
+                  ),
                   SizedBox(
                     height: 40,
                     child: ListView(
@@ -190,6 +202,7 @@ class _LearningScreenState extends State<LearningScreen> {
                     ),
                   ),
                   const SizedBox(height: 16),
+                  if (query.isEmpty) _menuCard(),
                   if (_visible.isEmpty)
                     const Padding(
                       padding: EdgeInsets.only(top: 60),
@@ -199,9 +212,7 @@ class _LearningScreenState extends State<LearningScreen> {
                           style: TextStyle(color: AppColors.textMuted),
                         ),
                       ),
-                    )
-                  else
-                    _menuCard(),
+                    ),
                   // ← ИЗМЕНЕНО: убрал лишний SizedBox(height: 12), т.к. отступ теперь внутри _menuCard
                   ..._visible.map((s) {
                     final title = s['title'].toString();
@@ -210,7 +221,16 @@ class _LearningScreenState extends State<LearningScreen> {
                       child: Container(
                         padding: const EdgeInsets.all(18),
                         decoration: BoxDecoration(
-                          color: AppColors.surface,
+                          gradient: LinearGradient(
+                            colors: [
+                              const [
+                                Color(0xff594474),
+                                Color(0xff584052),
+                                Color(0xff324f58),
+                              ][(s['id'] as int) % 3],
+                              AppColors.surface,
+                            ],
+                          ),
                           borderRadius: BorderRadius.circular(AppRadius.card),
                           boxShadow: AppShadows.subtle,
                         ),
@@ -248,8 +268,7 @@ class _LearningScreenState extends State<LearningScreen> {
                               const SizedBox(width: 16),
                               Expanded(
                                 child: Column(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.start,
+                                  crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(
                                       title,
@@ -361,7 +380,10 @@ class _SectionScreenState extends State<_SectionScreen> {
                       vertical: 16,
                     ),
                     decoration: BoxDecoration(
-                      color: AppColors.surface,
+                      border: Border.all(color: AppColors.line),
+                      gradient: const LinearGradient(
+                        colors: [AppColors.surfaceElevated, AppColors.surface],
+                      ),
                       borderRadius: BorderRadius.circular(AppRadius.lg),
                       boxShadow: AppShadows.subtle,
                     ),

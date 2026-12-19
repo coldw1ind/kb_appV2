@@ -1,3 +1,4 @@
+import '../reglog_panel/register_sreen.dart';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
@@ -18,7 +19,13 @@ class _EmployeesAdminScreenState extends State<EmployeesAdminScreen> {
   String _query = '';
   String _role = 'Все';
 
-  static const _roles = ['Все', 'Официант', 'Бармен', 'Менеджер', 'Управляющий'];
+  static const _roles = [
+    'Все',
+    'Официант',
+    'Бармен',
+    'Менеджер',
+    'Управляющий',
+  ];
 
   @override
   void initState() {
@@ -35,7 +42,8 @@ class _EmployeesAdminScreenState extends State<EmployeesAdminScreen> {
       final res = await http.get(Uri.parse('${ApiConfig.baseUrl}/employees'));
       final body = jsonDecode(res.body) as Map<String, dynamic>;
       setState(() {
-        _people = ((body['employees'] ?? []) as List).cast<Map<String, dynamic>>();
+        _people = ((body['employees'] ?? []) as List)
+            .cast<Map<String, dynamic>>();
         _loading = false;
       });
     } catch (_) {
@@ -73,7 +81,11 @@ class _EmployeesAdminScreenState extends State<EmployeesAdminScreen> {
   }
 
   String _initials(String name) {
-    final parts = name.trim().split(RegExp(r'\s+')).where((e) => e.isNotEmpty).toList();
+    final parts = name
+        .trim()
+        .split(RegExp(r'\s+'))
+        .where((e) => e.isNotEmpty)
+        .toList();
     if (parts.isEmpty) return '?';
     String first(String s) => s.isEmpty ? '?' : s.substring(0, 1).toUpperCase();
     if (parts.length == 1) return first(parts.first);
@@ -88,99 +100,137 @@ class _EmployeesAdminScreenState extends State<EmployeesAdminScreen> {
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : _error != null
-              ? Center(child: Text(_error!))
-              : Column(
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(24, 20, 24, 8),
-                      child: Row(
-                        children: [
-                          const Expanded(
+          ? Center(child: Text(_error!))
+          : Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 20, 24, 8),
+                  child: Row(
+                    children: [
+                      const Expanded(
+                        child: Text(
+                          'Сотрудники',
+                          style: TextStyle(
+                            fontSize: 28,
+                            fontWeight: FontWeight.w600,
+                            fontFamily: "Roboto",
+                            color: AppColors.text,
+                          ),
+                        ),
+                      ),
+                      Text(
+                        '${visible.length}',
+                        style: const TextStyle(color: AppColors.textMuted),
+                      ),
+                    ],
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: TextField(
+                    onChanged: (v) => setState(() => _query = v),
+                    decoration: const InputDecoration(
+                      hintText: 'Поиск по имени, почте или бару',
+                      prefixIcon: Icon(
+                        Icons.search_rounded,
+                        color: AppColors.textHint,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                SizedBox(
+                  height: 40,
+                  child: ListView(
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    children: _roles.map((r) {
+                      final selected = r == _role;
+                      return Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: GestureDetector(
+                          onTap: () => setState(() => _role = r),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: selected
+                                  ? AppColors.accent
+                                  : AppColors.surface,
+                              borderRadius: BorderRadius.circular(20),
+                              border: Border.all(
+                                color: selected
+                                    ? AppColors.accent
+                                    : AppColors.line,
+                              ),
+                            ),
                             child: Text(
-                              'Сотрудники',
+                              r,
                               style: TextStyle(
-                                fontSize: 28,
-                                fontWeight: FontWeight.w600,
-                                fontFamily: "Roboto",
-                                color: AppColors.text,
+                                color: selected
+                                    ? AppColors.background
+                                    : AppColors.text,
+                                fontWeight: FontWeight.w500,
+                                fontSize: 13,
                               ),
                             ),
                           ),
-                          Text('${visible.length}', style: const TextStyle(color: AppColors.textMuted)),
-                        ],
-                      ),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 20),
-                      child: TextField(
-                        onChanged: (v) => setState(() => _query = v),
-                        decoration: const InputDecoration(
-                          hintText: 'Поиск по имени, почте или бару',
-                          prefixIcon: Icon(Icons.search_rounded, color: AppColors.textHint),
                         ),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    SizedBox(
-                      height: 40,
-                      child: ListView(
-                        scrollDirection: Axis.horizontal,
-                        padding: const EdgeInsets.symmetric(horizontal: 20),
-                        children: _roles.map((r) {
-                          final selected = r == _role;
-                          return Padding(
-                            padding: const EdgeInsets.only(right: 8),
-                            child: GestureDetector(
-                              onTap: () => setState(() => _role = r),
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 16),
-                                alignment: Alignment.center,
-                                decoration: BoxDecoration(
-                                  color: selected ? AppColors.accent : AppColors.surface,
-                                  borderRadius: BorderRadius.circular(20),
-                                  border: Border.all(color: selected ? AppColors.accent : AppColors.line),
-                                ),
-                                child: Text(
-                                  r,
-                                  style: TextStyle(
-                                    color: selected ? AppColors.background : AppColors.text,
-                                    fontWeight: FontWeight.w500,
-                                    fontSize: 13,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          );
-                        }).toList(),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Expanded(
-                      child: visible.isEmpty
-                          ? const Center(child: Text('Никого не нашли'))
-                          : LayoutBuilder(
-                              builder: (context, constraints) {
-                                final cross = constraints.maxWidth > 1100
-                                    ? 3
-                                    : constraints.maxWidth > 720
-                                        ? 2
-                                        : 1;
-                                return GridView.builder(
-                                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-                                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                                    crossAxisCount: cross,
-                                    mainAxisExtent: 132,
-                                    crossAxisSpacing: 12,
-                                    mainAxisSpacing: 12,
-                                  ),
-                                  itemCount: visible.length,
-                                  itemBuilder: (context, i) => _card(visible[i]),
-                                );
-                              },
-                            ),
-                    ),
-                  ],
+                      );
+                    }).toList(),
+                  ),
                 ),
+                const SizedBox(height: 8),
+                Expanded(
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      final cross = constraints.maxWidth > 1100
+                          ? 3
+                          : constraints.maxWidth > 720
+                          ? 2
+                          : 1;
+                      return GridView.builder(
+                        padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+                        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: cross,
+                          mainAxisExtent: 132,
+                          crossAxisSpacing: 12,
+                          mainAxisSpacing: 12,
+                        ),
+                        itemCount: visible.length + 1,
+                        itemBuilder: (context, i) => i < visible.length
+                            ? _card(visible[i])
+                            : OutlinedButton.icon(
+                                style: OutlinedButton.styleFrom(
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(20),
+                                  ),
+                                ),
+                                icon: const Icon(
+                                  Icons.person_add_alt_1_rounded,
+                                ),
+                                label: const Text('Добавить сотрудника'),
+                                onPressed: () async {
+                                  final created = await Navigator.push<bool>(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (_) =>
+                                          const RegisterScreen(),
+                                    ),
+                                  );
+                                  if (created == true && mounted) {
+                                    _query = '';
+                                    _role = 'Все';
+                                    await _load();
+                                  }
+                                },
+                              ),
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ),
     );
   }
 
@@ -202,10 +252,17 @@ class _EmployeesAdminScreenState extends State<EmployeesAdminScreen> {
         children: [
           CircleAvatar(
             radius: 26,
+            foregroundImage: p['avatar'] == null
+                ? null
+                : NetworkImage("${ApiConfig.baseUrl}${p['avatar']}"),
             backgroundColor: color.withValues(alpha: 0.15),
             child: Text(
               _initials(name),
-              style: TextStyle(color: color, fontWeight: FontWeight.w700, fontSize: 16),
+              style: TextStyle(
+                color: color,
+                fontWeight: FontWeight.w700,
+                fontSize: 16,
+              ),
             ),
           ),
           const SizedBox(width: 14),
@@ -218,26 +275,43 @@ class _EmployeesAdminScreenState extends State<EmployeesAdminScreen> {
                   name,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: AppColors.text),
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.text,
+                  ),
                 ),
                 const SizedBox(height: 4),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
                   decoration: BoxDecoration(
                     color: color.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Text(
                     role.isEmpty ? 'Без роли' : role,
-                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: color),
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: color,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  [if (bar.isNotEmpty) bar, if (email.isNotEmpty) email].join(' · '),
+                  [
+                    if (bar.isNotEmpty) bar,
+                    if (email.isNotEmpty) email,
+                  ].join(' · '),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: AppColors.textMuted,
+                  ),
                 ),
               ],
             ),

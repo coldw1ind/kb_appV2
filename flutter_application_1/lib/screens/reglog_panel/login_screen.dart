@@ -2,7 +2,6 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:flutter_application_1/navigation_table.dart';
-import 'package:flutter_application_1/screens/reglog_panel/register_sreen.dart';
 import 'package:flutter_application_1/api/api_config.dart';
 import 'package:flutter_application_1/api/auth_state.dart';
 
@@ -71,13 +70,6 @@ class _LoginScreenState extends State<LoginScreen> {
     Navigator.pushReplacement(
       context,
       MaterialPageRoute(builder: (_) => const MainNavigationScreen()),
-    );
-  }
-
-  void _goToRegisterScreen() {
-    Navigator.pushReplacement(
-      context,
-      MaterialPageRoute(builder: (_) => const RegisterScreen()),
     );
   }
 
@@ -258,24 +250,6 @@ class _LoginScreenState extends State<LoginScreen> {
                                                     fontWeight: FontWeight.bold,
                                                   ),
                                                 ),
-                                        ),
-                                      ),
-                                      Positioned(
-                                        left: 89,
-                                        top: 563,
-                                        width: 216,
-                                        height: 38,
-                                        child: TextButton(
-                                          style: TextButton.styleFrom(
-                                            foregroundColor: ink,
-                                          ),
-                                          onPressed: _isLoading
-                                              ? null
-                                              : _goToRegisterScreen,
-                                          child: const Text(
-                                            'Создать аккаунт',
-                                            style: TextStyle(fontSize: 13),
-                                          ),
                                         ),
                                       ),
                                     ],

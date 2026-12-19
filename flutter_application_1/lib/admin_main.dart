@@ -1,3 +1,4 @@
+import 'api/auth_state.dart';
 import 'package:flutter_application_1/widgets/club.dart';
 import 'dart:convert';
 import 'package:flutter/material.dart';
@@ -66,14 +67,17 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
       final body = jsonDecode(res.body) as Map<String, dynamic>;
       final user = body['user'] as Map<String, dynamic>?;
       final role = user?['employee_role']?.toString() ?? '';
-      if (role != 'Менеджер' && role != 'Управляющий') {
-        setState(() => _error = 'Доступ только для менеджера и управляющего');
+      if (role != 'Менеджер' &&
+          role != 'Управляющий' &&
+          role != 'Суперпользователь') {
+        setState(() => _error = 'Нет доступа к панели');
         return;
       }
       if (!mounted) return;
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (_) => const AdminShell()),
-      );
+      AuthState.registrationToken = body['registration_token'] as String? ?? '';
+      Navigator.of(
+        context,
+      ).pushReplacement(MaterialPageRoute(builder: (_) => const AdminShell()));
     } catch (_) {
       setState(() => _error = 'Нет связи с API');
     } finally {
@@ -99,7 +103,7 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Shaker(width:152),
+                const Shaker(width: 152),
                 const SizedBox(height: 12),
                 const Text(
                   'Панель управления',
@@ -119,7 +123,7 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
                 TextField(
                   controller: _email,
                   decoration: const InputDecoration(
-                    hintText: 'Email',
+                    hintText: 'Email или логин',
                     prefixIcon: Icon(Icons.mail_outline_rounded),
                   ),
                 ),

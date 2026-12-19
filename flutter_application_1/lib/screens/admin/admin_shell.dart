@@ -1,4 +1,4 @@
-import 'package:flutter_application_1/widgets/club.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_application_1/theme/theme_controller.dart';
 import 'package:flutter_application_1/theme/app_colors.dart';
@@ -181,11 +181,7 @@ class _AdminShellState extends State<AdminShell> {
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
                   child: Row(
                     children: [
-                      Icon(
-                        isDark ? Icons.dark_mode : Icons.light_mode,
-                        size: 20,
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      ),
+IconButton(onPressed:_openThemeSettings,tooltip:'Тема',icon:Icon(isDark?Icons.dark_mode:Icons.light_mode,size:20)),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(

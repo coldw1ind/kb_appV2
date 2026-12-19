@@ -1,3 +1,4 @@
+import '../../widgets/menu_price.dart';
 import 'dart:convert';
 import 'dart:ui';
 import 'package:flutter/material.dart';
@@ -139,7 +140,7 @@ class _MenuScreenState extends State<MenuScreen> {
     final url = raw.startsWith('http') ? raw : '${ApiConfig.baseUrl}$raw';
     return ClipRRect(
       borderRadius: BorderRadius.circular(10),
-      child: Image.network(url, width: 56, height: 56, fit: BoxFit.cover),
+      child: Image.network(url, width: 56, height: 56, fit: BoxFit.contain),
     );
   }
 
@@ -170,7 +171,7 @@ class _MenuScreenState extends State<MenuScreen> {
                   ),
                 ),
                 if ((item['price'] ?? '').toString().isNotEmpty)
-                  Text(item['price'].toString(), style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.accent)),
+                  Text(menuPrice(item['price']), style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.accent)),
               ],
             ),
           ),
@@ -204,7 +205,7 @@ class _MenuDetailDialog extends StatelessWidget {
     final name = item['name'].toString();
     final kindLabel = item['kind'] == 'drink' ? 'Напиток' : 'Блюдо';
     final category = (item['category'] ?? '').toString();
-    final price = (item['price'] ?? '').toString();
+    final price = menuPrice(item['price']);
     final description = (item['description'] ?? '').toString();
     final composition = (item['composition'] ?? '').toString();
     final tags = (item['tags'] ?? '').toString();
@@ -247,7 +248,7 @@ class _MenuDetailDialog extends StatelessWidget {
                         // Размытая копия на весь блок
                         Image.network(
                           url,
-                          fit: BoxFit.cover,
+                          fit: BoxFit.contain,
                           errorBuilder: (_, _, _) => const SizedBox.shrink(),
                         ),
                         BackdropFilter(

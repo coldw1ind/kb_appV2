@@ -1,11 +1,14 @@
 class AuthState {
+  static String registrationToken = '';
   static int? id;
   static String username = '';
   static String email = '';
   static String role = '';
+  static String photoToken = '';
   static String bar = '';
 
   static void setFromJson(Map<String, dynamic> user) {
+    photoToken = user['photo_token'] ?? '';
     final rawId = user['id'];
     id = rawId is int ? rawId : int.tryParse(rawId.toString());
     username = (user['username'] ?? '').toString();
@@ -15,6 +18,8 @@ class AuthState {
   }
 
   static void clear() {
+    registrationToken = '';
+    photoToken = '';
     id = null;
     username = '';
     email = '';

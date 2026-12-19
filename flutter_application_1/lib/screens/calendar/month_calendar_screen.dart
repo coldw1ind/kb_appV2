@@ -290,9 +290,10 @@ class _CalendarScreenState extends State<CalendarScreen> {
             daysOfWeekHeight: 24,
             rowHeight: 44,
             calendarStyle: CalendarStyle(
-              defaultDecoration: const BoxDecoration(),
-              weekendDecoration: const BoxDecoration(),
-              outsideDecoration: const BoxDecoration(),
+              // Keep both ends of the selection animation circular.
+              defaultDecoration: const BoxDecoration(shape: BoxShape.circle),
+              weekendDecoration: const BoxDecoration(shape: BoxShape.circle),
+              outsideDecoration: const BoxDecoration(shape: BoxShape.circle),
               selectedDecoration: const BoxDecoration(
                 color: AppColors.coral,
                 shape: BoxShape.circle,
@@ -383,7 +384,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                     Expanded(
                       child: SizedBox(
                         height: 48,
-                        child: OutlinedButton(
+                        child: ElevatedButton(
                           onPressed: _askSwap,
                           child: const Text('Обменять'),
                         ),
@@ -532,7 +533,7 @@ class _SwapEmployeeDialog extends StatelessWidget {
                   final p = employees[i];
                   final name = (p['username'] ?? p['name'] ?? 'Сотрудник').toString();
                   final initial = name.isNotEmpty ? name[0].toUpperCase() : '?';
-                  final role = (p['role'] ?? '').toString();
+                  final role = (p['employee_role'] ?? p['role'] ?? '').toString();
                   return Material(
                     color: AppColors.background,
                     borderRadius: BorderRadius.circular(16),
@@ -547,7 +548,7 @@ class _SwapEmployeeDialog extends StatelessWidget {
                         child: Row(
                           children: [
                             CircleAvatar(
-                              radius: 18,
+                              radius: 18, foregroundImage:p['avatar']==null?null:NetworkImage("${ApiConfig.baseUrl}${p['avatar']}"),
                               backgroundColor:
                                   AppColors.accent.withValues(alpha: 0.14),
                               child: Text(

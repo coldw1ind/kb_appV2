@@ -1,3 +1,13 @@
+import hashlib
+from typing import Literal
+from psycopg2.extras import RealDictCursor
+import io
+import secrets
+import time
+from pathlib import Path
+from fastapi import Header
+from PIL import Image, ImageOps
+
 # pyright: reportMissingImports=false
 from fastapi import FastAPI, HTTPException
 from fastapi.staticfiles import StaticFiles
@@ -49,7 +59,7 @@ class UsersData(BaseModel):
 
 
 class LoginData(BaseModel):
-    email: EmailStr
+    email: EmailStr | Literal["admin"]
     password: str
 
 
@@ -69,14 +79,40 @@ def get_bars():
     return BARS
 
 
+REGISTRARS = {"Менеджер", "Управляющий", "Суперпользователь"}
+_registration_grants = {}
+
+
+def _registration_token(uid):
+    now = time.monotonic()
+    for key, (_, deadline) in list(_registration_grants.items()):
+        if deadline <= now:
+            _registration_grants.pop(key, None)
+    token = secrets.token_urlsafe(32)
+    _registration_grants[token] = (uid, now + 28800)
+    return token
+
+
 @app.post("/register")
-def register_user(data: UsersData):
+def register_user(data: UsersData, authorization: str = Header(default="")):
+    token = authorization.removeprefix("Bearer ") if authorization.startswith("Bearer ") else ""
+    uid, deadline = _registration_grants.get(token, (None, 0))
+    if uid is None or deadline <= time.monotonic():
+        raise HTTPException(401, "Войдите в панель заново")
+    if data.employee_role not in {"Бармен", "Официант", "Менеджер", "Управляющий"}:
+        raise HTTPException(400, "Недоступная роль")
     if data.bar not in BARS:
         raise HTTPException(status_code=400, detail="Неизвестный бар")
 
     conn = get_connection()
     cur = conn.cursor()
     try:
+        cur.execute("SELECT employee_role FROM users WHERE id = %s FOR SHARE", (uid,))
+        actor = cur.fetchone()
+        role = actor.get("employee_role") if isinstance(actor, dict) else actor[0] if actor else None
+        if role not in REGISTRARS:
+            _registration_grants.pop(token, None)
+            raise HTTPException(403, "Недостаточно прав")
         cur.execute(
             """
             INSERT INTO users (username, email, password_hash, employee_role, bar)
@@ -85,8 +121,10 @@ def register_user(data: UsersData):
             (data.username, data.email, data.password, data.employee_role, data.bar),
         )
         conn.commit()
+    except HTTPException:
+        raise
     except Exception as exc:
-        raise HTTPException(status_code=500, detail=str(exc)) from exc
+        raise HTTPException(500, "Не удалось создать сотрудника") from exc
     finally:
         cur.close()
         conn.close()
@@ -130,12 +168,22 @@ def login_user(data: LoginData):
                 "bar": user[5] if len(user) > 5 else None,
             }
 
-        if stored != data.password:
+        if payload["employee_role"] == "Суперпользователь" or data.email == "admin":
+            if (os.getenv("KB_LOCAL_ADMIN") != "1" or data.email != "admin"
+                    or payload["employee_role"] != "Суперпользователь"
+                    or not stored.startswith("pbkdf2_sha256$")):
+                raise HTTPException(401, "Invalid Credentials")
+            _, salt, digest = stored.split("$")
+            actual = hashlib.pbkdf2_hmac("sha256", data.password.encode(), bytes.fromhex(salt), 600000)
+            if not secrets.compare_digest(actual.hex(), digest):
+                raise HTTPException(401, "Invalid Credentials")
+        elif stored != data.password:
             raise HTTPException(status_code=401, detail="Invalid Credentials")
 
         return {
             "message": "Вход выполнен",
-            "user": payload,
+            "registration_token": _registration_token(payload["id"]) if payload["employee_role"] in REGISTRARS else None,
+            "user": {**payload, "photo_token": _photo_token(payload["id"])},
         }
     finally:
         cur.close()
@@ -167,6 +215,10 @@ def get_employees():
                     "employee_role": row[3],
                     "bar": row[4] if len(row) > 4 else None,
                 })
+        for employee in employees:
+            image = Path("uploads") / f"avatar-{employee['id']}.jpg"
+            if image.is_file():
+                employee["avatar"] = f"/uploads/{image.name}?v={image.stat().st_mtime_ns}"
         return {"employees": employees}
     finally:
         cur.close()
@@ -1088,7 +1140,7 @@ def _ensure_news(cur):
 
 
 @app.get("/news")
-def get_news():
+def get_news(user_id: int | None = None):
     conn = get_connection()
     cur = conn.cursor()
     try:
@@ -1120,6 +1172,11 @@ def get_news():
                     "poll_question": row[6] if len(row) > 6 else "",
                     "poll_options": row[7] if len(row) > 7 else "",
                 })
+        if user_id is not None:
+            cur.execute("SELECT post_id, option_index FROM news_votes WHERE user_id = %s", (user_id,))
+            votes = {r["post_id"] if isinstance(r,dict) else r[0]:r["option_index"] if isinstance(r,dict) else r[1] for r in cur.fetchall()}
+            for post in items:
+                post["choice"] = votes.get(post["id"])
         return {"posts": items}
     finally:
         cur.close()
@@ -1802,6 +1859,64 @@ def schedule_summary():
             else:
                 offs.append({"name": row[0], "offs": row[1]})
         return {"people": people, "offs": offs}
+    finally:
+        cur.close()
+        conn.close()
+
+# Short-lived upload grants are scoped to the signed-in employee.
+_photo_grants = {}
+
+def _photo_token(uid):
+    now = time.monotonic()
+    for key, (_, deadline) in list(_photo_grants.items()):
+        if deadline <= now:
+            _photo_grants.pop(key, None)
+    token = secrets.token_urlsafe(32)
+    _photo_grants[token] = (uid, now + 86400)
+    return token
+
+@app.post("/me/avatar")
+def update_avatar(data: dict, x_photo_token: str = Header(default="")):
+    uid, deadline = _photo_grants.get(x_photo_token, (None, 0))
+    if uid is None or deadline <= time.monotonic():
+        raise HTTPException(401, "Войдите заново")
+    raw = data.get("data")
+    if not isinstance(raw, str) or len(raw)>8000000:
+        raise HTTPException(413, "Слишком большой файл")
+    try:
+        with Image.open(io.BytesIO(base64.b64decode(raw,validate=True))) as im:
+            if im.width*im.height > 24000000:
+                raise ValueError()
+            photo=ImageOps.fit(ImageOps.exif_transpose(im).convert("RGB"),(384,384))
+    except (ValueError,OSError,Image.DecompressionBombError):
+        raise HTTPException(400,"Не удалось прочитать фото")
+    target=Path("uploads") / f"avatar-{uid}.jpg"
+    temp=target.with_name(uuid.uuid4().hex+".tmp")
+    try:
+        photo.save(temp,format="JPEG",quality=88)
+        temp.replace(target)
+    finally:
+        temp.unlink(missing_ok=True)
+    return {"avatar":f"/uploads/{target.name}?v={target.stat().st_mtime_ns}"}
+
+@app.get("/me/tests")
+def assigned_tests(user_id:int):
+    conn=get_connection()
+    cur=conn.cursor(cursor_factory=RealDictCursor)
+    try:
+        _ensure_attempts(cur)
+        conn.commit()
+        cur.execute("""
+            SELECT t.id,t.title,s.title AS section,s.id AS section_id,
+                   COALESCE(bool_or(a.passed),false) AS passed
+            FROM users u JOIN learning_sections s ON lower(trim(s.role)) IN (lower(trim(u.employee_role)), 'все')
+            JOIN tests t ON t.section_id=s.id
+            LEFT JOIN test_attempts a ON a.test_id=t.id AND a.user_id=u.id
+            WHERE u.id=%s AND EXISTS (SELECT 1 FROM test_questions q WHERE q.test_id=t.id)
+            GROUP BY t.id,t.title,s.title,s.id
+            ORDER BY passed,t.id DESC
+        """,(user_id,))
+        return {"tests":cur.fetchall()}
     finally:
         cur.close()
         conn.close()

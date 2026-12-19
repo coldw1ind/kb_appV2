@@ -36,7 +36,9 @@ class _NewsAdminScreenState extends State<NewsAdminScreen> {
     _title.dispose();
     _body.dispose();
     _pollQuestion.dispose();
-    for (final c in _pollOptions) c.dispose();
+    for (final c in _pollOptions) {
+      c.dispose();
+    }
     super.dispose();
   }
 
@@ -100,15 +102,17 @@ class _NewsAdminScreenState extends State<NewsAdminScreen> {
         'body': text,
         'author': 'Админ',
         if (_imageUrl.isNotEmpty) 'image_url': _imageUrl,
-        if (pollQ != null) 'poll_question': pollQ,
-        if (pollOpts != null) 'poll_options': pollOpts,
+        'poll_question': ?pollQ,
+        'poll_options': ?pollOpts,
       }),
     );
     if (res.statusCode == 200) {
       _title.clear();
       _body.clear();
       _pollQuestion.clear();
-      for (final c in _pollOptions) c.clear();
+      for (final c in _pollOptions) {
+        c.clear();
+      }
       setState(() {
         _hasPoll = false;
         _imageUrl = '';
