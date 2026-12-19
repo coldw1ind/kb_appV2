@@ -592,28 +592,14 @@ class _ScheduleGridScreenState extends State<ScheduleGridScreen> {
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final available = constraints.maxWidth - _nameColumnWidth;
-        final raw = available / days.length;
-        _dayColWidth = raw < _minDayColumnWidth ? _minDayColumnWidth : raw;
-
+        // Всегда используем минимальную ширину колонки, чтобы скролл включался при необходимости
+        _dayColWidth = _minDayColumnWidth;
         final totalWidth = _dayColWidth * days.length;
-        final needsScroll = totalWidth > available + 0.5;
-
-        final grid = Column(
-          children: [
-            _buildDaysHeader(days),
-            Expanded(
-              child: SingleChildScrollView(
-                controller: _bodyVerticalController,
-                child: _buildDaysBody(days),
-              ),
-            ),
-          ],
-        );
 
         return Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            // Колонка имён
             SizedBox(
               width: _nameColumnWidth,
               child: Column(
@@ -630,17 +616,31 @@ class _ScheduleGridScreenState extends State<ScheduleGridScreen> {
                 ],
               ),
             ),
+            // Область дней с горизонтальным скроллом внутри месяца
             Expanded(
-              child: needsScroll
-                  ? SingleChildScrollView(
-                      controller: _daysHorizontalController,
-                      scrollDirection: Axis.horizontal,
-                      child: SizedBox(
-                        width: totalWidth,
-                        child: grid,
+              child: LayoutBuilder(
+                builder: (context, inner) {
+                  return SingleChildScrollView(
+                    controller: _daysHorizontalController,
+                    scrollDirection: Axis.horizontal,
+                    child: SizedBox(
+                      width: totalWidth,
+                      height: inner.maxHeight, // даём ограниченную высоту
+                      child: Column(
+                        children: [
+                          _buildDaysHeader(days),
+                          Expanded(
+                            child: SingleChildScrollView(
+                              controller: _bodyVerticalController,
+                              child: _buildDaysBody(days),
+                            ),
+                          ),
+                        ],
                       ),
-                    )
-                  : grid,
+                    ),
+                  );
+                },
+              ),
             ),
           ],
         );
