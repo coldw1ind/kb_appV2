@@ -24,7 +24,8 @@ class _ScheduleGridScreenState extends State<ScheduleGridScreen> {
 
   final ScrollController _namesVerticalController = ScrollController();
   final ScrollController _bodyVerticalController = ScrollController();
-  final ScrollController _daysHorizontalController = ScrollController();
+  final ScrollController _daysHeaderH = ScrollController();
+  final ScrollController _daysBodyH = ScrollController();
 
   DateTime? _visibleMonth;
   bool _forceClean = false;
@@ -35,15 +36,15 @@ class _ScheduleGridScreenState extends State<ScheduleGridScreen> {
     'июль', 'август', 'сентябрь', 'октябрь', 'ноябрь', 'декабрь',
   ];
   static const _nameColumnWidth = 180.0;
-  static const _minDayColumnWidth = 72.0;
-
-  double _dayColWidth = 96;
+  static const _dayWidth = 78.0;
 
   @override
   void initState() {
     super.initState();
     _bodyVerticalController.addListener(_syncNames);
     _namesVerticalController.addListener(_syncBodyFromNames);
+    _daysBodyH.addListener(_syncHeaderH);
+    _daysHeaderH.addListener(_syncBodyH);
     _load();
   }
 
@@ -51,29 +52,51 @@ class _ScheduleGridScreenState extends State<ScheduleGridScreen> {
   void dispose() {
     _namesVerticalController.dispose();
     _bodyVerticalController.dispose();
-    _daysHorizontalController.dispose();
+    _daysHeaderH.dispose();
+    _daysBodyH.dispose();
     super.dispose();
   }
 
-  bool _syncing = false;
+  bool _syncingV = false;
+  bool _syncingH = false;
 
   void _syncNames() {
-    if (_syncing) return;
+    if (_syncingV) return;
     if (_namesVerticalController.hasClients &&
         _namesVerticalController.offset != _bodyVerticalController.offset) {
-      _syncing = true;
+      _syncingV = true;
       _namesVerticalController.jumpTo(_bodyVerticalController.offset);
-      _syncing = false;
+      _syncingV = false;
     }
   }
 
   void _syncBodyFromNames() {
-    if (_syncing) return;
+    if (_syncingV) return;
     if (_bodyVerticalController.hasClients &&
         _bodyVerticalController.offset != _namesVerticalController.offset) {
-      _syncing = true;
+      _syncingV = true;
       _bodyVerticalController.jumpTo(_namesVerticalController.offset);
-      _syncing = false;
+      _syncingV = false;
+    }
+  }
+
+  void _syncHeaderH() {
+    if (_syncingH) return;
+    if (_daysHeaderH.hasClients &&
+        _daysHeaderH.offset != _daysBodyH.offset) {
+      _syncingH = true;
+      _daysHeaderH.jumpTo(_daysBodyH.offset);
+      _syncingH = false;
+    }
+  }
+
+  void _syncBodyH() {
+    if (_syncingH) return;
+    if (_daysBodyH.hasClients &&
+        _daysBodyH.offset != _daysHeaderH.offset) {
+      _syncingH = true;
+      _daysBodyH.jumpTo(_daysHeaderH.offset);
+      _syncingH = false;
     }
   }
 
@@ -442,9 +465,7 @@ class _ScheduleGridScreenState extends State<ScheduleGridScreen> {
       onSelected: (m) {
         setState(() => _visibleMonth = m);
         WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (_daysHorizontalController.hasClients) {
-            _daysHorizontalController.jumpTo(0);
-          }
+          if (_daysBodyH.hasClients) _daysBodyH.jumpTo(0);
         });
       },
       itemBuilder: (ctx) => months.map((m) {
@@ -488,19 +509,6 @@ class _ScheduleGridScreenState extends State<ScheduleGridScreen> {
             const Icon(Icons.keyboard_arrow_down_rounded, size: 18),
           ],
         ),
-      ),
-    );
-  }
-
-  Widget _navIcon(IconData icon, VoidCallback? onTap) {
-    return SizedBox(
-      width: 28,
-      height: 36,
-      child: IconButton(
-        padding: EdgeInsets.zero,
-        iconSize: 18,
-        onPressed: onTap,
-        icon: Icon(icon),
       ),
     );
   }
@@ -582,69 +590,96 @@ class _ScheduleGridScreenState extends State<ScheduleGridScreen> {
     }
   }
 
-  // ← ИЗМЕНЕНО: месяц переключается ползунком; внутри месяца — при нехватке ширины
-  //   горизонтальный скролл строго по дням выбранного месяца
   Widget _buildGrid() {
     final days = _daysForVisibleMonth();
     if (days.isEmpty || _employees.isEmpty) {
       return const Center(child: Text('Нет данных для отображения'));
     }
 
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        // Всегда используем минимальную ширину колонки, чтобы скролл включался при необходимости
-        _dayColWidth = _minDayColumnWidth;
-        final totalWidth = _dayColWidth * days.length;
+    final totalDaysWidth = _dayWidth * days.length;
 
-        return Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Колонка имён
-            SizedBox(
-              width: _nameColumnWidth,
-              child: Column(
-                children: [
-                  _buildNameHeader(),
-                  Expanded(
-                    child: SingleChildScrollView(
-                      controller: _namesVerticalController,
-                      child: Column(
-                        children: _employees.map(_buildNameCell).toList(),
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // Колонка сотрудников
+        SizedBox(
+          width: _nameColumnWidth,
+          child: Column(
+            children: [
+              _buildNameHeader(),
+              Expanded(
+                child: ListView.builder(
+                  controller: _namesVerticalController,
+                  itemCount: _employees.length,
+                  itemBuilder: (_, i) => _buildNameCell(_employees[i]),
+                ),
+              ),
+            ],
+          ),
+        ),
+
+        // Дни
+        Expanded(
+          child: Column(
+            children: [
+              // Шапка дней — горизонтальный скролл БЕЗ Scrollbar
+              SingleChildScrollView(
+                controller: _daysHeaderH,
+                scrollDirection: Axis.horizontal,
+                child: SizedBox(
+                  width: totalDaysWidth,
+                  height: 56,
+                  child: _buildDaysHeader(days),
+                ),
+              ),
+
+              // Тело + единственный нижний ползунок
+              Expanded(
+                child: Scrollbar(
+                  controller: _daysBodyH,
+                  thumbVisibility: true,
+                  child: SingleChildScrollView(
+                    controller: _daysBodyH,
+                    scrollDirection: Axis.horizontal,
+                    child: SizedBox(
+                      width: totalDaysWidth,
+                      child: ListView.builder(
+                        controller: _bodyVerticalController,
+                        itemCount: _employees.length,
+                        itemBuilder: (_, empIndex) {
+                          final emp = _employees[empIndex];
+                          final userId = emp['id'] as int;
+                          final name = (emp['username'] ?? '').toString();
+                          return SizedBox(
+                            height: 64,
+                            child: Row(
+                              children: days.map((day) {
+                                final date = _dateKey(day);
+                                return SizedBox(
+                                  width: _dayWidth,
+                                  height: 64,
+                                  child: _buildCell(
+                                    day: day,
+                                    userId: userId,
+                                    name: name,
+                                    date: date,
+                                    draft: _draftFor(userId, date),
+                                    wish: _wishFor(userId, date),
+                                  ),
+                                );
+                              }).toList(),
+                            ),
+                          );
+                        },
                       ),
                     ),
                   ),
-                ],
+                ),
               ),
-            ),
-            // Область дней с горизонтальным скроллом внутри месяца
-            Expanded(
-              child: LayoutBuilder(
-                builder: (context, inner) {
-                  return SingleChildScrollView(
-                    controller: _daysHorizontalController,
-                    scrollDirection: Axis.horizontal,
-                    child: SizedBox(
-                      width: totalWidth,
-                      height: inner.maxHeight, // даём ограниченную высоту
-                      child: Column(
-                        children: [
-                          _buildDaysHeader(days),
-                          Expanded(
-                            child: SingleChildScrollView(
-                              controller: _bodyVerticalController,
-                              child: _buildDaysBody(days),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  );
-                },
-              ),
-            ),
-          ],
-        );
-      },
+            ],
+          ),
+        ),
+      ],
     );
   }
 
@@ -712,7 +747,7 @@ class _ScheduleGridScreenState extends State<ScheduleGridScreen> {
         final weekend = _isWeekend(day);
         final today = _isToday(day);
         return Container(
-          width: _dayColWidth,
+          width: _dayWidth,
           height: 56,
           alignment: Alignment.center,
           decoration: BoxDecoration(
@@ -747,28 +782,6 @@ class _ScheduleGridScreenState extends State<ScheduleGridScreen> {
               ),
             ],
           ),
-        );
-      }).toList(),
-    );
-  }
-
-  Widget _buildDaysBody(List<DateTime> days) {
-    return Column(
-      children: _employees.map((emp) {
-        final userId = emp['id'] as int;
-        final name = (emp['username'] ?? '').toString();
-        return Row(
-          children: days.map((day) {
-            final date = _dateKey(day);
-            return _buildCell(
-              day: day,
-              userId: userId,
-              name: name,
-              date: date,
-              wish: _wishFor(userId, date),
-              draft: _draftFor(userId, date),
-            );
-          }).toList(),
         );
       }).toList(),
     );
@@ -864,7 +877,7 @@ class _ScheduleGridScreenState extends State<ScheduleGridScreen> {
     return InkWell(
       onTap: () => _editCell(userId, name, date, draft, wish),
       child: Container(
-        width: _dayColWidth,
+        width: _dayWidth,
         height: 64,
         decoration: BoxDecoration(
           color: bg,
