@@ -98,13 +98,11 @@ class _TestsAdminScreenState extends State<TestsAdminScreen> {
       barrierColor: Colors.black.withValues(alpha: 0.55),
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setLocal) {
-          const fieldTextStyle = TextStyle(
-            color: Color(0xFFD6D3E3),
+          final fieldTextStyle = TextStyle(color: context.club.text,
             fontSize: 15,
             fontWeight: FontWeight.w500,
           );
-          const labelStyle = TextStyle(
-            color: Color(0xFF9C98B3),
+          final labelStyle = TextStyle(color: context.club.textMuted,
             fontSize: 13,
             fontWeight: FontWeight.w500,
           );
@@ -114,22 +112,22 @@ class _TestsAdminScreenState extends State<TestsAdminScreen> {
             floatingLabelStyle: labelStyle,
             isDense: true,
             filled: true,
-            fillColor: AppColors.background,
+            fillColor: context.club.background,
             contentPadding: const EdgeInsets.symmetric(
               horizontal: 14,
               vertical: 14,
             ),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(14),
-              borderSide: const BorderSide(color: AppColors.line),
+              borderSide: BorderSide(color: context.club.line),
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(14),
-              borderSide: const BorderSide(color: AppColors.line),
+              borderSide: BorderSide(color: context.club.line),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(14),
-              borderSide: const BorderSide(color: AppColors.accent, width: 1.5),
+              borderSide: BorderSide(color: context.club.accent, width: 1.5),
             ),
           );
 
@@ -142,9 +140,9 @@ class _TestsAdminScreenState extends State<TestsAdminScreen> {
             child: Container(
               constraints: const BoxConstraints(maxWidth: 480),
               decoration: BoxDecoration(
-                color: AppColors.surface,
+                color: context.club.surface,
                 borderRadius: BorderRadius.circular(28),
-                border: Border.all(color: AppColors.line),
+                border: Border.all(color: context.club.line),
                 boxShadow: [
                   BoxShadow(
                     color: Colors.black.withValues(alpha: 0.35),
@@ -166,31 +164,31 @@ class _TestsAdminScreenState extends State<TestsAdminScreen> {
                           width: 36,
                           height: 36,
                           decoration: BoxDecoration(
-                            color: AppColors.accent.withValues(alpha: 0.12),
+                            color: context.club.accent.withValues(alpha: 0.12),
                             borderRadius: BorderRadius.circular(12),
                           ),
-                          child: const Icon(
+                          child: Icon(
                             Icons.add_rounded,
-                            color: AppColors.accent,
+                            color: context.club.accent,
                             size: 20,
                           ),
                         ),
                         const SizedBox(width: 12),
-                        const Expanded(
+                        Expanded(
                           child: Text(
                             'Новый раздел',
                             style: TextStyle(
                               fontSize: 18,
                               fontWeight: FontWeight.w700,
-                              color: AppColors.text,
+                              color: context.club.text,
                             ),
                           ),
                         ),
                         IconButton(
                           onPressed: () => Navigator.pop(ctx, false),
-                          icon: const Icon(
+                          icon: Icon(
                             Icons.close_rounded,
-                            color: AppColors.textMuted,
+                            color: context.club.textMuted,
                           ),
                         ),
                         const SizedBox(width: 4),
@@ -202,8 +200,8 @@ class _TestsAdminScreenState extends State<TestsAdminScreen> {
                             style: ElevatedButton.styleFrom(
                               padding: EdgeInsets.zero,
                               shape: const CircleBorder(),
-                              backgroundColor: AppColors.accent,
-                              foregroundColor: AppColors.background,
+                              backgroundColor: context.club.accent,
+                              foregroundColor: context.club.background,
                               elevation: 0,
                             ),
                             child: const Icon(Icons.check_rounded, size: 22),
@@ -220,12 +218,12 @@ class _TestsAdminScreenState extends State<TestsAdminScreen> {
                     const SizedBox(height: 12),
                     DropdownButtonFormField<String>(
                       initialValue: role,
-                      dropdownColor: AppColors.surface,
+                      dropdownColor: context.club.surface,
                       borderRadius: BorderRadius.circular(16),
                       menuMaxHeight: 240,
-                      icon: const Icon(
+                      icon: Icon(
                         Icons.expand_more_rounded,
-                        color: AppColors.textMuted,
+                        color: context.club.textMuted,
                       ),
                       style: fieldTextStyle,
                       decoration: deco('Роль'),
@@ -262,13 +260,11 @@ class _TestsAdminScreenState extends State<TestsAdminScreen> {
       barrierColor: Colors.black.withValues(alpha: 0.55),
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setLocal) {
-          const fieldTextStyle = TextStyle(
-            color: Color(0xFFD6D3E3),
+          final fieldTextStyle = TextStyle(color: context.club.text,
             fontSize: 15,
             fontWeight: FontWeight.w500,
           );
-          const labelStyle = TextStyle(
-            color: Color(0xFF9C98B3),
+          final labelStyle = TextStyle(color: context.club.textMuted,
             fontSize: 13,
             fontWeight: FontWeight.w500,
           );
@@ -278,22 +274,22 @@ class _TestsAdminScreenState extends State<TestsAdminScreen> {
             floatingLabelStyle: labelStyle,
             isDense: true,
             filled: true,
-            fillColor: AppColors.background,
+            fillColor: context.club.background,
             contentPadding: const EdgeInsets.symmetric(
               horizontal: 14,
               vertical: 14,
             ),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(14),
-              borderSide: const BorderSide(color: AppColors.line),
+              borderSide: BorderSide(color: context.club.line),
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(14),
-              borderSide: const BorderSide(color: AppColors.line),
+              borderSide: BorderSide(color: context.club.line),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(14),
-              borderSide: const BorderSide(color: AppColors.accent, width: 1.5),
+              borderSide: BorderSide(color: context.club.accent, width: 1.5),
             ),
           );
 
@@ -306,9 +302,9 @@ class _TestsAdminScreenState extends State<TestsAdminScreen> {
             child: Container(
               constraints: const BoxConstraints(maxWidth: 480),
               decoration: BoxDecoration(
-                color: AppColors.surface,
+                color: context.club.surface,
                 borderRadius: BorderRadius.circular(28),
-                border: Border.all(color: AppColors.line),
+                border: Border.all(color: context.club.line),
                 boxShadow: [
                   BoxShadow(
                     color: Colors.black.withValues(alpha: 0.35),
@@ -330,31 +326,31 @@ class _TestsAdminScreenState extends State<TestsAdminScreen> {
                           width: 36,
                           height: 36,
                           decoration: BoxDecoration(
-                            color: AppColors.accent.withValues(alpha: 0.12),
+                            color: context.club.accent.withValues(alpha: 0.12),
                             borderRadius: BorderRadius.circular(12),
                           ),
-                          child: const Icon(
+                          child: Icon(
                             Icons.edit_outlined,
-                            color: AppColors.accent,
+                            color: context.club.accent,
                             size: 20,
                           ),
                         ),
                         const SizedBox(width: 12),
-                        const Expanded(
+                        Expanded(
                           child: Text(
                             'Раздел',
                             style: TextStyle(
                               fontSize: 18,
                               fontWeight: FontWeight.w700,
-                              color: AppColors.text,
+                              color: context.club.text,
                             ),
                           ),
                         ),
                         IconButton(
                           onPressed: () => Navigator.pop(ctx, false),
-                          icon: const Icon(
+                          icon: Icon(
                             Icons.close_rounded,
-                            color: AppColors.textMuted,
+                            color: context.club.textMuted,
                           ),
                         ),
                         const SizedBox(width: 4),
@@ -366,8 +362,8 @@ class _TestsAdminScreenState extends State<TestsAdminScreen> {
                             style: ElevatedButton.styleFrom(
                               padding: EdgeInsets.zero,
                               shape: const CircleBorder(),
-                              backgroundColor: AppColors.accent,
-                              foregroundColor: AppColors.background,
+                              backgroundColor: context.club.accent,
+                              foregroundColor: context.club.background,
                               elevation: 0,
                             ),
                             child: const Icon(Icons.check_rounded, size: 22),
@@ -384,12 +380,12 @@ class _TestsAdminScreenState extends State<TestsAdminScreen> {
                     const SizedBox(height: 12),
                     DropdownButtonFormField<String>(
                       initialValue: role,
-                      dropdownColor: AppColors.surface,
+                      dropdownColor: context.club.surface,
                       borderRadius: BorderRadius.circular(16),
                       menuMaxHeight: 240,
-                      icon: const Icon(
+                      icon: Icon(
                         Icons.expand_more_rounded,
-                        color: AppColors.textMuted,
+                        color: context.club.textMuted,
                       ),
                       style: fieldTextStyle,
                       decoration: deco('Роль'),
@@ -515,7 +511,7 @@ class _TestsAdminScreenState extends State<TestsAdminScreen> {
                         trailing: Text(
                           passed ? 'Зачёт' : 'Не зачёт',
                           style: TextStyle(
-                            color: passed ? AppColors.success : AppColors.error,
+                            color: passed ? context.club.success : context.club.error,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
@@ -677,10 +673,10 @@ class _TestsAdminScreenState extends State<TestsAdminScreen> {
                 const SizedBox(height: 8),
                 Expanded(
                   child: _visible.isEmpty
-                      ? const Center(
+                      ? Center(
                           child: Text(
                             'Разделов пока нет',
-                            style: TextStyle(color: AppColors.textMuted),
+                            style: TextStyle(color: context.club.textMuted),
                           ),
                         )
                       : LayoutBuilder(
@@ -766,7 +762,7 @@ class _SectionTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: AppColors.surface,
+      color: context.club.surface,
       borderRadius: BorderRadius.circular(20),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -858,7 +854,7 @@ class _SectionTile extends StatelessWidget {
                         _TileAction(
                           icon: Icons.delete_outline,
                           tooltip: 'Удалить',
-                          color: AppColors.error,
+                          color: context.club.error,
                           onTap: onDelete,
                         ),
                       ],
@@ -877,17 +873,17 @@ class _SectionTile extends StatelessWidget {
                     section.title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontWeight: FontWeight.w700,
                       fontSize: 15,
-                      color: AppColors.text,
+                      color: context.club.text,
                     ),
                   ),
                   const SizedBox(height: 4),
                   Text(
                     '${section.tests.length} тестов',
-                    style: const TextStyle(
-                      color: AppColors.textMuted,
+                    style: TextStyle(
+                      color: context.club.textMuted,
                       fontSize: 12,
                     ),
                   ),
@@ -1250,7 +1246,7 @@ class _SectionDetail extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.club.background,
       appBar: AppBar(
         title: Text(section.title),
         backgroundColor: Colors.transparent,
@@ -1262,10 +1258,10 @@ class _SectionDetail extends StatelessWidget {
         label: const Text('Тест'),
       ),
       body: section.tests.isEmpty
-          ? const Center(
+          ? Center(
               child: Text(
                 'Тестов пока нет',
-                style: TextStyle(color: AppColors.textMuted),
+                style: TextStyle(color: context.club.textMuted),
               ),
             )
           : LayoutBuilder(
@@ -1326,7 +1322,7 @@ class _TestTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: AppColors.surface,
+      color: context.club.surface,
       borderRadius: BorderRadius.circular(20),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -1398,7 +1394,7 @@ class _TestTile extends StatelessWidget {
                         _TileAction(
                           icon: Icons.delete_outline,
                           tooltip: 'Удалить',
-                          color: AppColors.error,
+                          color: context.club.error,
                           onTap: onDelete,
                         ),
                       ],
@@ -1413,10 +1409,10 @@ class _TestTile extends StatelessWidget {
                 title,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
+                style: TextStyle(
                   fontWeight: FontWeight.w700,
                   fontSize: 15,
-                  color: AppColors.text,
+                  color: context.club.text,
                 ),
               ),
             ),

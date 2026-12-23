@@ -66,7 +66,7 @@ class _MenuScreenState extends State<MenuScreen> {
     }
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.club.background,
       appBar: AppBar(
         title: const Text('Меню', style: TextStyle(fontFamily: "Roboto")),
         backgroundColor: Colors.transparent,
@@ -103,9 +103,9 @@ class _MenuScreenState extends State<MenuScreen> {
           const SizedBox(height: 8),
           Expanded(
             child: _loading
-                ? const Center(child: CircularProgressIndicator(color: AppColors.accent))
+                ? Center(child: CircularProgressIndicator(color: context.club.accent))
                 : groups.isEmpty
-                    ? const Center(child: Text('Пока пусто', style: TextStyle(color: AppColors.textMuted)))
+                    ? Center(child: Text('Пока пусто', style: TextStyle(color: context.club.textMuted)))
                     : ListView(
                         padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
                         children: groups.entries.map((e) {
@@ -118,7 +118,7 @@ class _MenuScreenState extends State<MenuScreen> {
                                 padding: const EdgeInsets.fromLTRB(4, 12, 4, 8),
                                 child: Text(
                                   '${kind == 'drink' ? 'Напитки' : 'Блюда'} · $category',
-                                  style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.textMuted),
+                                  style: TextStyle(fontWeight: FontWeight.w700, color: context.club.textMuted),
                                 ),
                               ),
                               ...e.value.map((item) => _card(item)),
@@ -135,7 +135,7 @@ class _MenuScreenState extends State<MenuScreen> {
   Widget _thumb(Map<String, dynamic> item) {
     final raw = (item['image_url'] ?? '').toString();
     if (raw.isEmpty) {
-      return Icon(item['kind'] == 'drink' ? Icons.local_bar_outlined : Icons.restaurant_outlined, color: AppColors.accent);
+      return Icon(item['kind'] == 'drink' ? Icons.local_bar_outlined : Icons.restaurant_outlined, color: context.club.accent);
     }
     final url = raw.startsWith('http') ? raw : '${ApiConfig.baseUrl}$raw';
     return ClipRRect(
@@ -148,7 +148,7 @@ class _MenuScreenState extends State<MenuScreen> {
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: Material(
-        color: AppColors.surface,
+        color: context.club.surface,
         borderRadius: BorderRadius.circular(16),
         child: InkWell(
           borderRadius: BorderRadius.circular(16),
@@ -166,12 +166,12 @@ class _MenuScreenState extends State<MenuScreen> {
                       Text(item['name'].toString(), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
                       if ((item['description'] ?? '').toString().isNotEmpty)
                         Text(item['description'].toString(), maxLines: 2, overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(color: AppColors.textMuted, fontSize: 13)),
+                            style: TextStyle(color: context.club.textMuted, fontSize: 13)),
                     ],
                   ),
                 ),
                 if ((item['price'] ?? '').toString().isNotEmpty)
-                  Text(menuPrice(item['price']), style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.accent)),
+                  Text(menuPrice(item['price']), style: TextStyle(fontWeight: FontWeight.w700, color: context.club.accent)),
               ],
             ),
           ),
@@ -217,9 +217,9 @@ class _MenuDetailDialog extends StatelessWidget {
       child: Container(
         constraints: const BoxConstraints(maxWidth: 520),
         decoration: BoxDecoration(
-          color: AppColors.surface,
+          color: context.club.surface,
           borderRadius: BorderRadius.circular(28),
-          border: Border.all(color: AppColors.line),
+          border: Border.all(color: context.club.line),
           boxShadow: [
             BoxShadow(
               color: Colors.black.withValues(alpha: 0.35),
@@ -262,15 +262,15 @@ class _MenuDetailDialog extends StatelessWidget {
                           child: Image.network(
                             url,
                             fit: BoxFit.contain,
-                            errorBuilder: (_, _, _) => const Icon(
+                            errorBuilder: (_, _, _) => Icon(
                               Icons.broken_image_outlined,
-                              color: AppColors.textHint,
+                              color: context.club.textHint,
                               size: 40,
                             ),
                             loadingBuilder: (context, child, progress) {
                               if (progress == null) return child;
-                              return const CircularProgressIndicator(
-                                color: AppColors.accent,
+                              return CircularProgressIndicator(
+                                color: context.club.accent,
                               );
                             },
                           ),
@@ -284,28 +284,28 @@ class _MenuDetailDialog extends StatelessWidget {
 
               Text(
                 name,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 24,
                   fontWeight: FontWeight.w700,
                   fontFamily: "Roboto",
-                  color: AppColors.text,
+                  color: context.club.text,
                 ),
               ),
               const SizedBox(height: 4),
 
               Text(
                 '$kindLabel${category.isNotEmpty ? ' · $category' : ''}',
-                style: const TextStyle(color: AppColors.textMuted),
+                style: TextStyle(color: context.club.textMuted),
               ),
 
               if (price.isNotEmpty) ...[
                 const SizedBox(height: 8),
                 Text(
                   price,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.accent,
+                    color: context.club.accent,
                   ),
                 ),
               ],
@@ -350,7 +350,7 @@ class _MenuDetailDialog extends StatelessWidget {
                 child: OutlinedButton(
                   onPressed: () => Navigator.pop(context),
                   style: OutlinedButton.styleFrom(
-                    side: BorderSide(color: AppColors.line),
+                    side: BorderSide(color: context.club.line),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(24),
                     ),

@@ -1,3 +1,5 @@
+import '../../theme/app_colors.dart';
+import '../../theme/theme_controller.dart';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
@@ -109,10 +111,10 @@ class _LoginScreenState extends State<LoginScreen> {
         decoration: InputDecoration(
           isDense: true,
           filled: true,
-          fillColor: const Color(0xfffaeceb),
+          fillColor: const Color(0xfafdf4f3),
           enabledBorder: const OutlineInputBorder(
             borderRadius: BorderRadius.all(Radius.circular(22)),
-            borderSide: BorderSide(color: ink, width: 2),
+            borderSide: BorderSide(color: Color(0x55ffffff), width: 1.3),
           ),
           focusedBorder: const OutlineInputBorder(
             borderRadius: BorderRadius.all(Radius.circular(22)),
@@ -159,7 +161,7 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: ink,
+      backgroundColor: context.club.dark ? ink : context.club.background,
       body: SafeArea(
         bottom: false,
         child: LayoutBuilder(
@@ -175,16 +177,26 @@ class _LoginScreenState extends State<LoginScreen> {
                 children: [
                   SizedBox(
                     height: header,
-                    child: const Align(
-                      alignment: Alignment(0, 0.55),
-                      child: Text(
-                        'КОНТАКТ БАР',
-                        style: TextStyle(
-                          color: Color(0xfffff4e8),
-                          fontSize: 28,
-                          fontWeight: FontWeight.w600,
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        Align(
+                          alignment: const Alignment(0, 0.55),
+                          child: Text(
+                            'КОНТАКТ БАР',
+                            style: TextStyle(
+                              color: context.club.text,
+                              fontSize: 28,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
                         ),
-                      ),
+                        const Positioned(
+                          top: 6,
+                          right: 8,
+                          child: ThemeModeButton(),
+                        ),
+                      ],
                     ),
                   ),
                   Center(
@@ -223,16 +235,10 @@ class _LoginScreenState extends State<LoginScreen> {
                                         height: 37,
                                         child: FilledButton(
                                           style: FilledButton.styleFrom(
-                                            backgroundColor: const Color(
-                                              0xfffc8532,
-                                            ),
                                             foregroundColor: ink,
+                                            minimumSize: Size.zero,
                                             disabledBackgroundColor:
-                                                const Color(0xfffc8532),
-                                            side: const BorderSide(
-                                              color: ink,
-                                              width: 2,
-                                            ),
+                                                const Color(0xffff9749),
                                           ),
                                           onPressed: _isLoading ? null : _login,
                                           child: _isLoading

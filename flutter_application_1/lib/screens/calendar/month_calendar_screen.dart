@@ -294,16 +294,16 @@ class _CalendarScreenState extends State<CalendarScreen> {
               defaultDecoration: const BoxDecoration(shape: BoxShape.circle),
               weekendDecoration: const BoxDecoration(shape: BoxShape.circle),
               outsideDecoration: const BoxDecoration(shape: BoxShape.circle),
-              selectedDecoration: const BoxDecoration(
-                color: AppColors.coral,
+              selectedDecoration: BoxDecoration(
+                color: context.club.accent,
                 shape: BoxShape.circle,
               ),
               todayDecoration: BoxDecoration(
-                color: AppColors.coral.withValues(alpha: 0.2),
+                color: context.club.accent.withValues(alpha: 0.2),
                 shape: BoxShape.circle,
               ),
-              markerDecoration: const BoxDecoration(
-                color: AppColors.coral,
+              markerDecoration: BoxDecoration(
+                color: context.club.accent,
                 shape: BoxShape.circle,
               ),
             ),
@@ -317,7 +317,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                     width: 36,
                     height: 36,
                     decoration: BoxDecoration(
-                      color: AppColors.coral.withValues(alpha: 0.18),
+                      color: context.club.accent.withValues(alpha: 0.18),
                       shape: BoxShape.circle,
                     ),
                     alignment: Alignment.center,
@@ -466,9 +466,9 @@ class _SwapEmployeeDialog extends StatelessWidget {
       insetPadding: const EdgeInsets.symmetric(horizontal: 24),
       child: Container(
         decoration: BoxDecoration(
-          color: AppColors.surface,
+          color: context.club.surface,
           borderRadius: BorderRadius.circular(28),
-          border: Border.all(color: AppColors.line),
+          border: Border.all(color: context.club.line),
           boxShadow: [
             BoxShadow(
               color: Colors.black.withValues(alpha: 0.35),
@@ -489,23 +489,23 @@ class _SwapEmployeeDialog extends StatelessWidget {
                   width: 36,
                   height: 36,
                   decoration: BoxDecoration(
-                    color: AppColors.accent.withValues(alpha: 0.12),
+                    color: context.club.accent.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.swap_horiz_rounded,
-                    color: AppColors.accent,
+                    color: context.club.accent,
                     size: 20,
                   ),
                 ),
                 const SizedBox(width: 12),
-                const Expanded(
+                Expanded(
                   child: Text(
                     'Кому отдать смену',
                     style: TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.w700,
-                      color: AppColors.text,
+                      color: context.club.text,
                     ),
                   ),
                 ),
@@ -514,8 +514,8 @@ class _SwapEmployeeDialog extends StatelessWidget {
             const SizedBox(height: 6),
             Text(
               date,
-              style: const TextStyle(
-                color: AppColors.textMuted,
+              style: TextStyle(
+                color: context.club.textMuted,
                 fontSize: 13,
               ),
             ),
@@ -535,7 +535,7 @@ class _SwapEmployeeDialog extends StatelessWidget {
                   final initial = name.isNotEmpty ? name[0].toUpperCase() : '?';
                   final role = (p['employee_role'] ?? p['role'] ?? '').toString();
                   return Material(
-                    color: AppColors.background,
+                    color: context.club.background,
                     borderRadius: BorderRadius.circular(16),
                     child: InkWell(
                       borderRadius: BorderRadius.circular(16),
@@ -550,11 +550,11 @@ class _SwapEmployeeDialog extends StatelessWidget {
                             CircleAvatar(
                               radius: 18, foregroundImage:p['avatar']==null?null:NetworkImage("${ApiConfig.baseUrl}${p['avatar']}"),
                               backgroundColor:
-                                  AppColors.accent.withValues(alpha: 0.14),
+                                  context.club.accent.withValues(alpha: 0.14),
                               child: Text(
                                 initial,
-                                style: const TextStyle(
-                                  color: AppColors.accent,
+                                style: TextStyle(
+                                  color: context.club.accent,
                                   fontWeight: FontWeight.w700,
                                 ),
                               ),
@@ -566,26 +566,26 @@ class _SwapEmployeeDialog extends StatelessWidget {
                                 children: [
                                   Text(
                                     name,
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontWeight: FontWeight.w600,
                                       fontSize: 15,
-                                      color: AppColors.text,
+                                      color: context.club.text,
                                     ),
                                   ),
                                   if (role.isNotEmpty)
                                     Text(
                                       role,
-                                      style: const TextStyle(
-                                        color: AppColors.textMuted,
+                                      style: TextStyle(
+                                        color: context.club.textMuted,
                                         fontSize: 12,
                                       ),
                                     ),
                                 ],
                               ),
                             ),
-                            const Icon(
+                            Icon(
                               Icons.chevron_right_rounded,
-                              color: AppColors.textHint,
+                              color: context.club.textHint,
                             ),
                           ],
                         ),
@@ -605,7 +605,7 @@ class _SwapEmployeeDialog extends StatelessWidget {
               child: OutlinedButton(
                 onPressed: () => Navigator.pop(context, null),
                 style: OutlinedButton.styleFrom(
-                  side: BorderSide(color: AppColors.line),
+                  side: BorderSide(color: context.club.line),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(24),
                   ),

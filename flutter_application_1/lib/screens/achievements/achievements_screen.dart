@@ -1,3 +1,4 @@
+import 'package:flutter_application_1/api/api_config.dart';
 import 'package:flutter_application_1/widgets/club.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -18,7 +19,7 @@ class AchievementsScreen extends StatefulWidget {
 }
 
 class _AchievementsScreenState extends State<AchievementsScreen> {
-  static const _baseUrl = 'http://127.0.0.1:8000';
+  static const _baseUrl = ApiConfig.baseUrl;
   final List<_UserAchievement> _records = [];
 
   int? get _userId => AuthState.id;
@@ -100,7 +101,7 @@ class _AchievementsScreenState extends State<AchievementsScreen> {
     final record = await showModalBottomSheet<_UserAchievement>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: AppColors.surfaceElevated,
+      backgroundColor: context.club.surfaceElevated,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
@@ -150,7 +151,7 @@ class _AchievementsScreenState extends State<AchievementsScreen> {
     final textTheme = Theme.of(context).textTheme;
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.club.background,
       body: SafeArea(
         child: Column(
           children: [
@@ -160,9 +161,9 @@ class _AchievementsScreenState extends State<AchievementsScreen> {
                 children: [
                   const SectionTitle('Достижения', Icons.emoji_events_rounded),
                   const SizedBox(height: 6),
-                  const Text(
+                  Text(
                     'Твои результаты и записи',
-                    style: TextStyle(color: AppColors.textMuted, fontSize: 15),
+                    style: TextStyle(color: context.club.textMuted, fontSize: 15),
                   ),
                   const SizedBox(height: 24),
 
@@ -231,7 +232,7 @@ class _AchievementsScreenState extends State<AchievementsScreen> {
                           Icon(
                             Icons.workspace_premium_outlined,
                             size: 32,
-                            color: AppColors.accent.withValues(alpha: 0.7),
+                            color: context.club.accent.withValues(alpha: 0.7),
                           ),
                           const SizedBox(height: 12),
                           Text('Пока пусто', style: textTheme.titleMedium),
@@ -295,14 +296,12 @@ class _AchievementTypeMeta {
   final String label;
   final String unit;
   final IconData icon;
-  final Color color;
 
   const _AchievementTypeMeta({
     required this.apiName,
     required this.label,
     required this.unit,
     required this.icon,
-    required this.color,
   });
 
   static const values = <AchievementType, _AchievementTypeMeta>{
@@ -311,21 +310,18 @@ class _AchievementTypeMeta {
       label: 'Процент с продаж',
       unit: '%',
       icon: Icons.percent_rounded,
-      color: AppColors.accent,
     ),
     AchievementType.revenue: _AchievementTypeMeta(
       apiName: 'revenue',
       label: 'Выручка',
       unit: '₽',
       icon: Icons.payments_outlined,
-      color: AppColors.accent,
     ),
     AchievementType.tips: _AchievementTypeMeta(
       apiName: 'tips',
       label: 'Чаевые',
       unit: '₽',
       icon: Icons.volunteer_activism_outlined,
-      color: AppColors.accent,
     ),
   };
 }
@@ -352,10 +348,10 @@ class _RecordCard extends StatelessWidget {
             width: 44,
             height: 44,
             decoration: BoxDecoration(
-              color: meta.color.withValues(alpha: 0.12),
+              color: context.club.accent.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(12),
             ),
-            child: Icon(meta.icon, color: meta.color, size: 22),
+            child: Icon(meta.icon, color: context.club.accent, size: 22),
           ),
           const SizedBox(width: 14),
           Expanded(
@@ -374,7 +370,7 @@ class _RecordCard extends StatelessWidget {
           ),
           IconButton(
             icon: const Icon(Icons.close_rounded, size: 18),
-            color: AppColors.textHint,
+            color: context.club.textHint,
             onPressed: onDelete,
           ),
         ],
@@ -398,15 +394,15 @@ class _TodayCard extends StatelessWidget {
         children: [
           Text(
             title,
-            style: const TextStyle(color: AppColors.textMuted, fontSize: 13),
+            style: TextStyle(color: context.club.textMuted, fontSize: 13),
           ),
           const SizedBox(height: 6),
           Text(
             value,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 22,
               fontWeight: FontWeight.w700,
-              color: AppColors.text,
+              color: context.club.text,
             ),
           ),
         ],

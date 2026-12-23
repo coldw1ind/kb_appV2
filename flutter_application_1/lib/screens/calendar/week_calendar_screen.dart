@@ -129,7 +129,7 @@ class _WeekCalendarScreenState extends State<WeekCalendarScreen> {
                                   style: const TextStyle(fontWeight: FontWeight.w700)),
                               const SizedBox(height: 8),
                               if (events.isEmpty)
-                                const Text('Выходной', style: TextStyle(color: AppColors.textHint))
+                                Text('Выходной', style: TextStyle(color: context.club.textHint))
                               else
                                 ...events.map((e) => Padding(
                                       padding: const EdgeInsets.only(bottom: 4),

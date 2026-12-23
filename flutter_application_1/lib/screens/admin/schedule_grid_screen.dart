@@ -560,15 +560,15 @@ class _ScheduleGridScreenState extends State<ScheduleGridScreen> {
                 _monthLabel(m),
                 style: TextStyle(
                   fontWeight: isCurrent ? FontWeight.w700 : FontWeight.w500,
-                  color: isCurrent ? AppColors.accent : null,
+                  color: isCurrent ? context.club.accent : null,
                 ),
               ),
               if (isCurrent) ...[
                 const SizedBox(width: 8),
-                const Icon(
+                Icon(
                   Icons.check_rounded,
                   size: 18,
-                  color: AppColors.accent,
+                  color: context.club.accent,
                 ),
               ],
             ],
@@ -599,7 +599,7 @@ class _ScheduleGridScreenState extends State<ScheduleGridScreen> {
   }
 
   Widget _statusPill(bool dirty, bool isDark) {
-    final color = dirty ? AppColors.warning : AppColors.success;
+    final color = dirty ? context.club.warning : context.club.success;
     final bg = dirty
         ? (isDark ? const Color(0xFF5D422F) : const Color(0xFFFFF4E5))
         : (isDark ? const Color(0xFF244942) : const Color(0xFFE8F5E9));
@@ -739,7 +739,7 @@ class _ScheduleGridScreenState extends State<ScheduleGridScreen> {
               // Тело + единственный нижний ползунок
               Expanded(
                 child: RawScrollbar(
-                  thumbColor: AppColors.accentSoft,
+                  thumbColor: context.club.accentSoft,
                   trackColor: Theme.of(
                     context,
                   ).dividerColor.withValues(alpha: .25),
@@ -872,13 +872,13 @@ class _ScheduleGridScreenState extends State<ScheduleGridScreen> {
           alignment: Alignment.center,
           decoration: BoxDecoration(
             color: today
-                ? AppColors.accent.withValues(alpha: isDark ? 0.22 : 0.14)
+                ? context.club.accent.withValues(alpha: isDark ? 0.22 : 0.14)
                 : weekend
                 ? (isDark ? const Color(0xFF3D3652) : const Color(0xFFF2EBFA))
                 : theme.colorScheme.surface,
             border: Border(
               bottom: BorderSide(
-                color: today ? AppColors.accent : theme.dividerColor,
+                color: today ? context.club.accent : theme.dividerColor,
               ),
               right: BorderSide(color: theme.dividerColor, width: 0.5),
             ),
@@ -891,7 +891,7 @@ class _ScheduleGridScreenState extends State<ScheduleGridScreen> {
                 style: TextStyle(
                   fontWeight: FontWeight.w800,
                   fontSize: 15,
-                  color: today ? AppColors.accent : null,
+                  color: today ? context.club.accent : null,
                 ),
               ),
               Text(
@@ -900,7 +900,7 @@ class _ScheduleGridScreenState extends State<ScheduleGridScreen> {
                   fontSize: 11,
                   fontWeight: FontWeight.w600,
                   color: weekend
-                      ? AppColors.accent
+                      ? context.club.accent
                       : theme.textTheme.bodySmall?.color,
                 ),
               ),
@@ -967,16 +967,16 @@ class _ScheduleGridScreenState extends State<ScheduleGridScreen> {
           if (shortRole.isNotEmpty)
             Text(
               shortRole,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 10,
-                color: AppColors.success,
+                color: context.club.success,
                 fontWeight: FontWeight.w600,
               ),
             ),
         ],
       );
     } else if (isOff) {
-      content = const Icon(Icons.block, size: 16, color: AppColors.error);
+      content = Icon(Icons.block, size: 16, color: context.club.error);
     } else if (isWish) {
       final st = wish['start_time']?.toString();
       final et = wish['end_time']?.toString();
@@ -992,21 +992,21 @@ class _ScheduleGridScreenState extends State<ScheduleGridScreen> {
           if (hasTime)
             Text(
               '$st\n$et',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.w700,
                 height: 1.1,
-                color: AppColors.warning,
+                color: context.club.warning,
               ),
               textAlign: TextAlign.center,
             )
           else
             Text(
               wish['wish_type'] == 'can' ? 'Могу' : 'Хочу',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.w700,
-                color: AppColors.warning,
+                color: context.club.warning,
               ),
             ),
         ],
@@ -1127,7 +1127,7 @@ class _ShiftEditDialogState extends State<_ShiftEditDialog> {
               padding: const EdgeInsets.only(top: 6),
               child: Text(
                 widget.wishType == 'can' ? 'Могу выйти' : 'Хочет выйти',
-                style: const TextStyle(fontSize: 12, color: AppColors.warning),
+                style: TextStyle(fontSize: 12, color: context.club.warning),
               ),
             ),
         ],
@@ -1161,9 +1161,9 @@ class _ShiftEditDialogState extends State<_ShiftEditDialog> {
               context,
               _EditResult(start: _start, end: _end, role: _role, delete: true),
             ),
-            child: const Text(
+            child: Text(
               'Удалить',
-              style: TextStyle(color: AppColors.error),
+              style: TextStyle(color: context.club.error),
             ),
           ),
         TextButton(

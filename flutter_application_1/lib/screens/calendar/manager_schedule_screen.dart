@@ -1,3 +1,5 @@
+import '../../theme/app_colors.dart';
+import 'package:flutter_application_1/api/api_config.dart';
 import 'shift_time_dialog.dart';
 import 'dart:convert';
 import 'package:flutter/material.dart';
@@ -13,7 +15,7 @@ class ManagerScheduleScreen extends StatefulWidget {
 }
 
 class _ManagerScheduleScreenState extends State<ManagerScheduleScreen> {
-  static const _baseUrl = 'http://127.0.0.1:8000';
+  static const _baseUrl = ApiConfig.baseUrl;
 
   bool _loading = true;
   String? _error;
@@ -214,7 +216,7 @@ class _ManagerScheduleScreenState extends State<ManagerScheduleScreen> {
                         margin: const EdgeInsets.only(bottom: 8),
                         padding: const EdgeInsets.symmetric(horizontal: 8),
                         decoration: BoxDecoration(
-                          border: Border.all(color: const Color(0xFF615475)),
+                          border: Border.all(color: context.club.line),
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: ListTile(
@@ -235,7 +237,7 @@ class _ManagerScheduleScreenState extends State<ManagerScheduleScreen> {
                                   padding: const EdgeInsets.only(top: 4),
                                   child: Text(
                                     wishTime,
-                                    style: const TextStyle(fontSize: 12, color: Color(0xFFD9C8E8)),
+                                    style: TextStyle(fontSize: 12, color: context.club.textMuted),
                                   ),
                                 ),
                             ],
@@ -255,7 +257,7 @@ class _ManagerScheduleScreenState extends State<ManagerScheduleScreen> {
                               if (hasDraft) ...[
                                 Text(
                                   draft['time'].toString(),
-                                  style: const TextStyle(fontSize: 12, color: Color(0xFF82E2BF)),
+                                  style: TextStyle(fontSize: 12, color: context.club.success),
                                 ),
                                 const SizedBox(width: 8),
                                 TextButton(
@@ -339,7 +341,7 @@ class _ManagerScheduleScreenState extends State<ManagerScheduleScreen> {
                   child: Container(
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      color: count == 0 ? const Color(0xFF3D3652) : const Color(0xFF494060),
+                      color: count == 0 ? context.club.surface : context.club.surfaceElevated,
                       borderRadius: BorderRadius.circular(16),
                     ),
                     child: Column(
@@ -347,7 +349,7 @@ class _ManagerScheduleScreenState extends State<ManagerScheduleScreen> {
                       children: [
                         Text(
                           weekdays[day.weekday],
-                          style: const TextStyle(fontSize: 12, color: Color(0xFFD9C8E8)),
+                          style: TextStyle(fontSize: 12, color: context.club.textMuted),
                         ),
                         const Spacer(),
                         Text(
@@ -355,13 +357,13 @@ class _ManagerScheduleScreenState extends State<ManagerScheduleScreen> {
                           style: TextStyle(
                             fontSize: 22,
                             fontWeight: FontWeight.w700,
-                            color: count == 0 ? const Color(0xFFC7B8DA) : const Color(0xFFFFF6ED),
+                            color: count == 0 ? context.club.textHint : context.club.text,
                           ),
                         ),
                         const SizedBox(height: 2),
                         Text(
                           count == 0 ? 'пусто' : '$count чел.',
-                          style: const TextStyle(fontSize: 12, color: Color(0xFFD9C8E8)),
+                          style: TextStyle(fontSize: 12, color: context.club.textMuted),
                         ),
                       ],
                     ),

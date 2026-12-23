@@ -1,3 +1,4 @@
+import '../../knowledge/workspace.dart';
 import 'package:flutter_application_1/widgets/club.dart';
 import 'dart:convert';
 import 'package:flutter/material.dart';
@@ -37,7 +38,7 @@ class _LearningScreenState extends State<LearningScreen> {
 
   Future<void> _load() async {
     try {
-      final res = await http.get(Uri.parse('http://127.0.0.1:8000/sections'));
+      final res = await http.get(Uri.parse('${ApiConfig.baseUrl}/sections'));
       final body = jsonDecode(res.body) as Map<String, dynamic>;
       final map = <int, Map<String, dynamic>>{};
       if (AuthState.id != null) {
@@ -78,7 +79,7 @@ class _LearningScreenState extends State<LearningScreen> {
       child: Container(
         padding: const EdgeInsets.all(18),
         decoration: BoxDecoration(
-          color: AppColors.surface,
+          color: context.club.surface,
           borderRadius: BorderRadius.circular(AppRadius.card),
           boxShadow: AppShadows.subtle,
         ),
@@ -94,17 +95,17 @@ class _LearningScreenState extends State<LearningScreen> {
                 width: 56,
                 height: 56,
                 decoration: BoxDecoration(
-                  color: AppColors.accent.withValues(alpha: 0.1),
+                  color: context.club.accent.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(16),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.restaurant_menu,
-                  color: AppColors.accent,
+                  color: context.club.accent,
                   size: 26,
                 ),
               ),
               const SizedBox(width: 16),
-              const Expanded(
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -113,7 +114,7 @@ class _LearningScreenState extends State<LearningScreen> {
                       style: TextStyle(
                         fontSize: 17,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.text,
+                        color: context.club.text,
                       ),
                     ),
                     SizedBox(height: 4),
@@ -121,15 +122,15 @@ class _LearningScreenState extends State<LearningScreen> {
                       'Блюда и напитки',
                       style: TextStyle(
                         fontSize: 13,
-                        color: AppColors.textMuted,
+                        color: context.club.textMuted,
                       ),
                     ),
                   ],
                 ),
               ),
-              const Icon(
+              Icon(
                 Icons.chevron_right_rounded,
-                color: AppColors.textHint,
+                color: context.club.textHint,
               ),
             ],
           ),
@@ -151,21 +152,30 @@ class _LearningScreenState extends State<LearningScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.club.background,
       body: SafeArea(
         child: _loading
-            ? const Center(
-                child: CircularProgressIndicator(color: AppColors.accent),
+            ? Center(
+                child: CircularProgressIndicator(color: context.club.accent),
               )
             : ListView(
                 padding: const EdgeInsets.fromLTRB(20, 16, 20, 100),
                 children: [
                   const SectionTitle('Обучение', Icons.school_rounded),
+                  const SizedBox(height: 12),
+                  OutlinedButton.icon(
+                    onPressed: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const KnowledgeSpace()),
+                    ),
+                    icon: const Icon(Icons.menu_book_rounded),
+                    label: const Text('База знаний'),
+                  ),
                   const SizedBox(height: 6),
-                  const Text(
+                  Text(
                     'Курсы и практика для твоей смены',
                     style: TextStyle(
-                      color: AppColors.textMuted,
+                      color: context.club.textMuted,
                       fontSize: 15,
                       height: 1.4,
                     ),
@@ -204,12 +214,12 @@ class _LearningScreenState extends State<LearningScreen> {
                   const SizedBox(height: 16),
                   if (query.isEmpty) _menuCard(),
                   if (_visible.isEmpty)
-                    const Padding(
+                    Padding(
                       padding: EdgeInsets.only(top: 60),
                       child: Center(
                         child: Text(
                           'Пока нет разделов',
-                          style: TextStyle(color: AppColors.textMuted),
+                          style: TextStyle(color: context.club.textMuted),
                         ),
                       ),
                     ),
@@ -223,12 +233,18 @@ class _LearningScreenState extends State<LearningScreen> {
                         decoration: BoxDecoration(
                           gradient: LinearGradient(
                             colors: [
-                              const [
-                                Color(0xff594474),
-                                Color(0xff584052),
-                                Color(0xff324f58),
-                              ][(s['id'] as int) % 3],
-                              AppColors.surface,
+                              (context.club.dark
+                                  ? const [
+                                      Color(0xff594474),
+                                      Color(0xff584052),
+                                      Color(0xff324f58),
+                                    ]
+                                  : const [
+                                      Color(0xffebdefb),
+                                      Color(0xffffe5e9),
+                                      Color(0xffd5eff1),
+                                    ])[(s['id'] as int) % 3],
+                              context.club.surface,
                             ],
                           ),
                           borderRadius: BorderRadius.circular(AppRadius.card),
@@ -254,14 +270,14 @@ class _LearningScreenState extends State<LearningScreen> {
                                 width: 56,
                                 height: 56,
                                 decoration: BoxDecoration(
-                                  color: AppColors.accent.withValues(
+                                  color: context.club.accent.withValues(
                                     alpha: 0.1,
                                   ),
                                   borderRadius: BorderRadius.circular(16),
                                 ),
                                 child: Icon(
                                   _iconFor(title),
-                                  color: AppColors.accent,
+                                  color: context.club.accent,
                                   size: 26,
                                 ),
                               ),
@@ -272,10 +288,10 @@ class _LearningScreenState extends State<LearningScreen> {
                                   children: [
                                     Text(
                                       title,
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontSize: 17,
                                         fontWeight: FontWeight.w600,
-                                        color: AppColors.text,
+                                        color: context.club.text,
                                       ),
                                     ),
                                     const SizedBox(height: 4),
@@ -283,15 +299,15 @@ class _LearningScreenState extends State<LearningScreen> {
                                       'Рецепты, техники, баланс вкусов',
                                       style: TextStyle(
                                         fontSize: 13,
-                                        color: AppColors.textMuted,
+                                        color: context.club.textMuted,
                                       ),
                                     ),
                                   ],
                                 ),
                               ),
-                              const Icon(
+                              Icon(
                                 Icons.chevron_right_rounded,
-                                color: AppColors.textHint,
+                                color: context.club.textHint,
                               ),
                             ],
                           ),
@@ -300,12 +316,12 @@ class _LearningScreenState extends State<LearningScreen> {
                     );
                   }),
                   const SizedBox(height: 32),
-                  const Center(
+                  Center(
                     child: Text(
                       'Знания делают напитки лучше.\nТы делаешь опыт незабываемым.',
                       textAlign: TextAlign.center,
                       style: TextStyle(
-                        color: AppColors.textMuted,
+                        color: context.club.textMuted,
                         fontSize: 14,
                         height: 1.4,
                         fontStyle: FontStyle.italic,
@@ -344,7 +360,7 @@ class _SectionScreenState extends State<_SectionScreen> {
 
   Future<void> _load() async {
     final res = await http.get(
-      Uri.parse('http://127.0.0.1:8000/tests?section_id=${widget.sectionId}'),
+      Uri.parse('${ApiConfig.baseUrl}/tests?section_id=${widget.sectionId}'),
     );
     final body = jsonDecode(res.body) as Map<String, dynamic>;
     setState(
@@ -356,17 +372,17 @@ class _SectionScreenState extends State<_SectionScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.club.background,
       appBar: AppBar(
         title: Text(widget.title, style: const TextStyle(fontFamily: "Roboto")),
         backgroundColor: Colors.transparent,
         elevation: 0,
       ),
       body: _tests.isEmpty
-          ? const Center(
+          ? Center(
               child: Text(
                 'В разделе пока нет тестов',
-                style: TextStyle(color: AppColors.textMuted),
+                style: TextStyle(color: context.club.textMuted),
               ),
             )
           : ListView(
@@ -380,9 +396,9 @@ class _SectionScreenState extends State<_SectionScreen> {
                       vertical: 16,
                     ),
                     decoration: BoxDecoration(
-                      border: Border.all(color: AppColors.line),
-                      gradient: const LinearGradient(
-                        colors: [AppColors.surfaceElevated, AppColors.surface],
+                      border: Border.all(color: context.club.line),
+                      gradient: LinearGradient(
+                        colors: [context.club.surfaceElevated, context.club.surface],
                       ),
                       borderRadius: BorderRadius.circular(AppRadius.lg),
                       boxShadow: AppShadows.subtle,
@@ -404,9 +420,9 @@ class _SectionScreenState extends State<_SectionScreen> {
                       },
                       child: Row(
                         children: [
-                          const Icon(
+                          Icon(
                             Icons.quiz_outlined,
-                            color: AppColors.accent,
+                            color: context.club.accent,
                           ),
                           const SizedBox(width: 12),
                           Expanded(
@@ -418,17 +434,17 @@ class _SectionScreenState extends State<_SectionScreen> {
                             ),
                           ),
                           if (widget.attempts[t['id']]?['passed'] == true)
-                            const Padding(
+                            Padding(
                               padding: EdgeInsets.only(right: 6),
                               child: Icon(
                                 Icons.check_circle,
-                                color: AppColors.success,
+                                color: context.club.success,
                                 size: 18,
                               ),
                             ),
-                          const Icon(
+                          Icon(
                             Icons.chevron_right_rounded,
-                            color: AppColors.textHint,
+                            color: context.club.textHint,
                           ),
                         ],
                       ),

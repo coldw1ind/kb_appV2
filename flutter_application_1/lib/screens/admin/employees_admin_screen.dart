@@ -74,7 +74,7 @@ class _EmployeesAdminScreenState extends State<EmployeesAdminScreen> {
       case 'Менеджер':
         return const Color(0xFFC4A35A);
       case 'Управляющий':
-        return AppColors.accent;
+        return context.club.accent;
       default:
         return const Color(0xFF7A8AA0);
     }
@@ -96,7 +96,7 @@ class _EmployeesAdminScreenState extends State<EmployeesAdminScreen> {
   Widget build(BuildContext context) {
     final visible = _visible;
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.club.background,
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : _error != null
@@ -107,20 +107,20 @@ class _EmployeesAdminScreenState extends State<EmployeesAdminScreen> {
                   padding: const EdgeInsets.fromLTRB(24, 20, 24, 8),
                   child: Row(
                     children: [
-                      const Expanded(
+                      Expanded(
                         child: Text(
                           'Сотрудники',
                           style: TextStyle(
                             fontSize: 28,
                             fontWeight: FontWeight.w600,
                             fontFamily: "Roboto",
-                            color: AppColors.text,
+                            color: context.club.text,
                           ),
                         ),
                       ),
                       Text(
                         '${visible.length}',
-                        style: const TextStyle(color: AppColors.textMuted),
+                        style: TextStyle(color: context.club.textMuted),
                       ),
                     ],
                   ),
@@ -129,11 +129,11 @@ class _EmployeesAdminScreenState extends State<EmployeesAdminScreen> {
                   padding: const EdgeInsets.symmetric(horizontal: 20),
                   child: TextField(
                     onChanged: (v) => setState(() => _query = v),
-                    decoration: const InputDecoration(
+                    decoration: InputDecoration(
                       hintText: 'Поиск по имени, почте или бару',
                       prefixIcon: Icon(
                         Icons.search_rounded,
-                        color: AppColors.textHint,
+                        color: context.club.textHint,
                       ),
                     ),
                   ),
@@ -155,21 +155,21 @@ class _EmployeesAdminScreenState extends State<EmployeesAdminScreen> {
                             alignment: Alignment.center,
                             decoration: BoxDecoration(
                               color: selected
-                                  ? AppColors.accent
-                                  : AppColors.surface,
+                                  ? context.club.accent
+                                  : context.club.surface,
                               borderRadius: BorderRadius.circular(20),
                               border: Border.all(
                                 color: selected
-                                    ? AppColors.accent
-                                    : AppColors.line,
+                                    ? context.club.accent
+                                    : context.club.line,
                               ),
                             ),
                             child: Text(
                               r,
                               style: TextStyle(
                                 color: selected
-                                    ? AppColors.background
-                                    : AppColors.text,
+                                    ? context.club.background
+                                    : context.club.text,
                                 fontWeight: FontWeight.w500,
                                 fontSize: 13,
                               ),
@@ -244,7 +244,7 @@ class _EmployeesAdminScreenState extends State<EmployeesAdminScreen> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: context.club.surface,
         borderRadius: BorderRadius.circular(20),
         boxShadow: AppShadows.subtle,
       ),
@@ -275,10 +275,10 @@ class _EmployeesAdminScreenState extends State<EmployeesAdminScreen> {
                   name,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w600,
-                    color: AppColors.text,
+                    color: context.club.text,
                   ),
                 ),
                 const SizedBox(height: 4),
@@ -308,9 +308,9 @@ class _EmployeesAdminScreenState extends State<EmployeesAdminScreen> {
                   ].join(' · '),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
-                    color: AppColors.textMuted,
+                    color: context.club.textMuted,
                   ),
                 ),
               ],

@@ -15,9 +15,11 @@ import os, base64, uuid
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, EmailStr
 from database import get_connection
+import knowledge
 from datetime import date, timedelta
 
 app = FastAPI(title="App API")
+app.include_router(knowledge.router)
 
 os.makedirs("uploads", exist_ok=True)
 app.mount("/uploads", StaticFiles(directory="uploads"), name="uploads")
@@ -183,7 +185,7 @@ def login_user(data: LoginData):
         return {
             "message": "Вход выполнен",
             "registration_token": _registration_token(payload["id"]) if payload["employee_role"] in REGISTRARS else None,
-            "user": {**payload, "photo_token": _photo_token(payload["id"])},
+            "user": {**payload, "kb_token": knowledge.issue_session(payload["id"]), "photo_token": _photo_token(payload["id"])},
         }
     finally:
         cur.close()

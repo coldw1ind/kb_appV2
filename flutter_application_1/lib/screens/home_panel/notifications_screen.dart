@@ -54,16 +54,16 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.club.background,
       appBar: AppBar(
         title: const Text('Уведомления', style: TextStyle(fontFamily: "Roboto")),
         backgroundColor: Colors.transparent,
         elevation: 0,
       ),
       body: _loading
-          ? const Center(child: CircularProgressIndicator(color: AppColors.accent))
+          ? Center(child: CircularProgressIndicator(color: context.club.accent))
           : _items.isEmpty
-              ? const Center(child: Text('Пока пусто', style: TextStyle(color: AppColors.textMuted)))
+              ? Center(child: Text('Пока пусто', style: TextStyle(color: context.club.textMuted)))
               : ListView.separated(
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
                   itemCount: _items.length,
@@ -74,14 +74,14 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                     return Container(
                       padding: const EdgeInsets.all(14),
                       decoration: BoxDecoration(
-                        color: unread ? AppColors.accent.withValues(alpha: 0.08) : AppColors.surface,
+                        color: unread ? context.club.accent.withValues(alpha: 0.08) : context.club.surface,
                         borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: unread ? AppColors.accent.withValues(alpha: 0.3) : AppColors.line),
+                        border: Border.all(color: unread ? context.club.accent.withValues(alpha: 0.3) : context.club.line),
                       ),
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Icon(_icon(n['kind'].toString()), color: AppColors.accent),
+                          Icon(_icon(n['kind'].toString()), color: context.club.accent),
                           const SizedBox(width: 12),
                           Expanded(
                             child: Column(
@@ -89,7 +89,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                               children: [
                                 Text(n['title'].toString(), style: const TextStyle(fontWeight: FontWeight.w700)),
                                 const SizedBox(height: 4),
-                                Text(n['body'].toString(), style: const TextStyle(color: AppColors.textMuted, height: 1.3)),
+                                Text(n['body'].toString(), style: TextStyle(color: context.club.textMuted, height: 1.3)),
                               ],
                             ),
                           ),

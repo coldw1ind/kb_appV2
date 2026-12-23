@@ -84,14 +84,14 @@ class _TestPlayScreenState extends State<TestPlayScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.club.background,
       appBar: AppBar(
         title: Text(widget.title, style: const TextStyle(fontFamily: "Roboto")),
         backgroundColor: Colors.transparent,
         elevation: 0,
       ),
       body: _loading
-          ? const Center(child: CircularProgressIndicator(color: AppColors.accent))
+          ? Center(child: CircularProgressIndicator(color: context.club.accent))
           : _error != null
               ? Center(child: Text(_error!))
               : _questions.isEmpty
@@ -114,15 +114,15 @@ class _TestPlayScreenState extends State<TestPlayScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text('Вопрос ${_index + 1} из ${_questions.length}',
-              style: const TextStyle(color: AppColors.textMuted)),
+              style: TextStyle(color: context.club.textMuted)),
           const SizedBox(height: 8),
           ClipRRect(
             borderRadius: BorderRadius.circular(8),
             child: LinearProgressIndicator(
               value: (_index + 1) / _questions.length,
               minHeight: 6,
-              color: AppColors.accent,
-              backgroundColor: AppColors.line,
+              color: context.club.accent,
+              backgroundColor: context.club.line,
             ),
           ),
           const SizedBox(height: 20),
@@ -141,9 +141,9 @@ class _TestPlayScreenState extends State<TestPlayScreen> {
                   child: Container(
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
-                      color: on ? AppColors.accent.withValues(alpha: 0.12) : AppColors.surface,
+                      color: on ? context.club.accent.withValues(alpha: 0.12) : context.club.surface,
                       borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: on ? AppColors.accent : AppColors.line),
+                      border: Border.all(color: on ? context.club.accent : context.club.line),
                     ),
                     child: Text(options[i], style: TextStyle(fontWeight: on ? FontWeight.w700 : FontWeight.w500)),
                   ),
@@ -188,14 +188,14 @@ class _TestPlayScreenState extends State<TestPlayScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(passed ? Icons.check_circle : Icons.refresh, size: 72, color: passed ? AppColors.success : AppColors.warning),
+            Icon(passed ? Icons.check_circle : Icons.refresh, size: 72, color: passed ? context.club.success : context.club.warning),
             const SizedBox(height: 16),
             Text(passed ? 'Зачёт' : 'Пока не зачёт',
                 style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w700, fontFamily: "Roboto")),
             const SizedBox(height: 8),
-            Text('$score из $total', style: const TextStyle(fontSize: 18, color: AppColors.textMuted)),
+            Text('$score из $total', style: TextStyle(fontSize: 18, color: context.club.textMuted)),
             const SizedBox(height: 6),
-            const Text('Нужно 70% правильных', style: TextStyle(color: AppColors.textHint, fontSize: 13)),
+            Text('Нужно 70% правильных', style: TextStyle(color: context.club.textHint, fontSize: 13)),
             const SizedBox(height: 24),
             ElevatedButton(
               onPressed: () => Navigator.pop(context, true),

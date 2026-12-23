@@ -1,3 +1,4 @@
+import '../../theme/liquid.dart';
 import 'package:flutter_application_1/widgets/club.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_application_1/screens/calendar/month_calendar_screen.dart';
@@ -17,7 +18,7 @@ class _CalendarTabState extends State<CalendarTab> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.club.background,
       body: Column(
         children: [
           SafeArea(
@@ -40,13 +41,18 @@ class _CalendarTabState extends State<CalendarTab> {
             ),
           ),
           Expanded(
-            child: _isMonthView
-                ? CalendarScreen(
-                    onSwitchToWeek: () => setState(() => _isMonthView = false),
-                  )
-                : WeekCalendarScreen(
-                    onSwitchToMonth: () => setState(() => _isMonthView = true),
-                  ),
+            child: Rise(
+              key: ValueKey(_isMonthView),
+              child: _isMonthView
+                  ? CalendarScreen(
+                      onSwitchToWeek: () =>
+                          setState(() => _isMonthView = false),
+                    )
+                  : WeekCalendarScreen(
+                      onSwitchToMonth: () =>
+                          setState(() => _isMonthView = true),
+                    ),
+            ),
           ),
         ],
       ),
@@ -67,57 +73,43 @@ class CalendarChange extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: 48,
-      decoration: BoxDecoration(
-        color: AppColors.surfaceElevated,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: AppColors.line),
-      ),
-      child: Row(
+      padding: const EdgeInsets.all(4),
+      height: 52,
+      decoration: glass(context, radius: 28),
+      child: Stack(
+        fit: StackFit.expand,
         children: [
-          Expanded(
-            child: GestureDetector(
-              onTap: () => onViewChanged(true),
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 200),
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: isMonthView ? AppColors.accent : Colors.transparent,
-                  borderRadius: BorderRadius.circular(24),
-                ),
-                child: Text(
-                  'Месяц',
-                  style: TextStyle(
-                    fontWeight: FontWeight.w600,
-                    color: isMonthView
-                        ? AppColors.background
-                        : AppColors.textMuted,
-                  ),
-                ),
-              ),
+          AnimatedAlign(
+            alignment: isMonthView
+                ? Alignment.centerLeft
+                : Alignment.centerRight,
+            duration: motion(context, 320),
+            curve: Curves.easeOutCubic,
+            child: const FractionallySizedBox(
+              widthFactor: .5,
+              heightFactor: 1,
+              child: LiquidPill(interactive: false, child: SizedBox.expand()),
             ),
           ),
-          Expanded(
-            child: GestureDetector(
-              onTap: () => onViewChanged(false),
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 200),
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: !isMonthView ? AppColors.accent : Colors.transparent,
-                  borderRadius: BorderRadius.circular(24),
-                ),
-                child: Text(
-                  'Неделя',
-                  style: TextStyle(
-                    fontWeight: FontWeight.w600,
-                    color: !isMonthView
-                        ? AppColors.background
-                        : AppColors.textMuted,
+          Row(
+            children: [
+              for (final month in [true, false])
+                Expanded(
+                  child: Semantics(
+                    selected: month == isMonthView,
+                    child: TextButton(
+                      style: TextButton.styleFrom(
+                        minimumSize: const Size(0, 44),
+                        foregroundColor: month == isMonthView
+                            ? AppColors.background
+                            : context.club.textMuted,
+                      ),
+                      onPressed: () => onViewChanged(month),
+                      child: Text(month ? 'Месяц' : 'Неделя'),
+                    ),
                   ),
                 ),
-              ),
-            ),
+            ],
           ),
         ],
       ),

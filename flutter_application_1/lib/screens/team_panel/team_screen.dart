@@ -67,11 +67,11 @@ class _TeamScreenState extends State<TeamScreen> {
     }).toList();
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.club.background,
       body: SafeArea(
         child: _loading
-            ? const Center(
-                child: CircularProgressIndicator(color: AppColors.accent),
+            ? Center(
+                child: CircularProgressIndicator(color: context.club.accent),
               )
             : _error != null
             ? Center(child: Text(_error!))
@@ -86,8 +86,8 @@ class _TeamScreenState extends State<TeamScreen> {
                         const SizedBox(height: 4),
                         Text(
                           AuthState.bar.isEmpty ? 'Все точки' : AuthState.bar,
-                          style: const TextStyle(
-                            color: AppColors.textMuted,
+                          style: TextStyle(
+                            color: context.club.textMuted,
                             fontSize: 14,
                           ),
                         ),
@@ -95,13 +95,13 @@ class _TeamScreenState extends State<TeamScreen> {
                         TextField(
                           decoration: InputDecoration(
                             hintText: 'Поиск по имени или роли...',
-                            prefixIcon: const Icon(
+                            prefixIcon: Icon(
                               Icons.search_rounded,
-                              color: AppColors.textHint,
+                              color: context.club.textHint,
                             ),
-                            suffixIcon: const Icon(
+                            suffixIcon: Icon(
                               Icons.tune_rounded,
-                              color: AppColors.textHint,
+                              color: context.club.textHint,
                             ),
                           ),
                           onChanged: (v) => setState(() => _query = v),
@@ -126,21 +126,21 @@ class _TeamScreenState extends State<TeamScreen> {
                                   alignment: Alignment.center,
                                   decoration: BoxDecoration(
                                     color: sel
-                                        ? AppColors.accent
-                                        : AppColors.surface,
+                                        ? context.club.accent
+                                        : context.club.surface,
                                     borderRadius: BorderRadius.circular(20),
                                     border: Border.all(
                                       color: sel
-                                          ? AppColors.accent
-                                          : AppColors.line,
+                                          ? context.club.accent
+                                          : context.club.line,
                                     ),
                                   ),
                                   child: Text(
                                     f,
                                     style: TextStyle(
                                       color: sel
-                                          ? AppColors.background
-                                          : AppColors.text,
+                                          ? context.club.background
+                                          : context.club.text,
                                       fontWeight: FontWeight.w500,
                                       fontSize: 13,
                                     ),
@@ -156,10 +156,10 @@ class _TeamScreenState extends State<TeamScreen> {
                   const SizedBox(height: 8),
                   Expanded(
                     child: list.isEmpty
-                        ? const Center(
+                        ? Center(
                             child: Text(
                               'Никого не нашли',
-                              style: TextStyle(color: AppColors.textMuted),
+                              style: TextStyle(color: context.club.textMuted),
                             ),
                           )
                         : ListView.separated(
@@ -172,11 +172,11 @@ class _TeamScreenState extends State<TeamScreen> {
                                 return Container(
                                   padding: const EdgeInsets.all(16),
                                   decoration: BoxDecoration(
-                                    color: AppColors.surface,
+                                    color: context.club.surface,
                                     borderRadius: BorderRadius.circular(
                                       AppRadius.card,
                                     ),
-                                    border: Border.all(color: AppColors.line),
+                                    border: Border.all(color: context.club.line),
                                   ),
                                   child: Row(
                                     children: [
@@ -184,19 +184,19 @@ class _TeamScreenState extends State<TeamScreen> {
                                         width: 40,
                                         height: 40,
                                         decoration: BoxDecoration(
-                                          color: AppColors.accent.withValues(
+                                          color: context.club.accent.withValues(
                                             alpha: 0.1,
                                           ),
                                           shape: BoxShape.circle,
                                         ),
-                                        child: const Icon(
+                                        child: Icon(
                                           Icons.person_add_alt_1_rounded,
-                                          color: AppColors.accent,
+                                          color: context.club.accent,
                                           size: 20,
                                         ),
                                       ),
                                       const SizedBox(width: 12),
-                                      const Expanded(
+                                      Expanded(
                                         child: Column(
                                           crossAxisAlignment:
                                               CrossAxisAlignment.start,
@@ -210,16 +210,16 @@ class _TeamScreenState extends State<TeamScreen> {
                                             Text(
                                               'Добавьте новых участников',
                                               style: TextStyle(
-                                                color: AppColors.textMuted,
+                                                color: context.club.textMuted,
                                                 fontSize: 12,
                                               ),
                                             ),
                                           ],
                                         ),
                                       ),
-                                      const Icon(
+                                      Icon(
                                         Icons.chevron_right,
-                                        color: AppColors.textHint,
+                                        color: context.club.textHint,
                                       ),
                                     ],
                                   ),
@@ -239,7 +239,7 @@ class _TeamScreenState extends State<TeamScreen> {
                                   vertical: 14,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: AppColors.surface,
+                                  color: context.club.surface,
                                   borderRadius: BorderRadius.circular(
                                     AppRadius.lg,
                                   ),
@@ -272,12 +272,12 @@ class _TeamScreenState extends State<TeamScreen> {
                                     children: [
                                       CircleAvatar(
                                         radius: 24,
-                                        backgroundColor: AppColors.accent
+                                        backgroundColor: context.club.accent
                                             .withValues(alpha: 0.12),
                                         child: Text(
                                           initial,
-                                          style: const TextStyle(
-                                            color: AppColors.accent,
+                                          style: TextStyle(
+                                            color: context.club.accent,
                                             fontWeight: FontWeight.w700,
                                             fontSize: 16,
                                           ),
@@ -299,8 +299,8 @@ class _TeamScreenState extends State<TeamScreen> {
                                             const SizedBox(height: 2),
                                             Text(
                                               role,
-                                              style: const TextStyle(
-                                                color: AppColors.accent,
+                                              style: TextStyle(
+                                                color: context.club.accent,
                                                 fontSize: 13,
                                               ),
                                             ),
@@ -314,15 +314,15 @@ class _TeamScreenState extends State<TeamScreen> {
                                                     vertical: 2,
                                                   ),
                                               decoration: BoxDecoration(
-                                                color: AppColors.progressBg,
+                                                color: context.club.progressBg,
                                                 borderRadius:
                                                     BorderRadius.circular(8),
                                               ),
                                               child: Text(
                                                 role,
-                                                style: const TextStyle(
+                                                style: TextStyle(
                                                   fontSize: 11,
-                                                  color: AppColors.textMuted,
+                                                  color: context.club.textMuted,
                                                 ),
                                               ),
                                             ),
@@ -331,7 +331,7 @@ class _TeamScreenState extends State<TeamScreen> {
                                       ),
                                       Icon(
                                         Icons.star_border_rounded,
-                                        color: AppColors.accent.withValues(
+                                        color: context.club.accent.withValues(
                                           alpha: 0.6,
                                         ),
                                       ),

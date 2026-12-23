@@ -33,7 +33,7 @@ class _ShiftTimeDialogState extends State<ShiftTimeDialog> {
       children: [
         Text(
           label,
-          style: const TextStyle(color: AppColors.textMuted, fontSize: 13),
+          style: TextStyle(color: context.club.textMuted, fontSize: 13),
         ),
         const SizedBox(height: 8),
         TextField(
@@ -43,8 +43,8 @@ class _ShiftTimeDialogState extends State<ShiftTimeDialog> {
               ? TextInputAction.next
               : TextInputAction.done,
           onSubmitted: controller == end ? (_) => save() : null,
-          style: const TextStyle(
-            color: AppColors.text,
+          style: TextStyle(
+            color: context.club.text,
             fontSize: 23,
             fontWeight: FontWeight.w600,
             letterSpacing: .2,
@@ -52,14 +52,14 @@ class _ShiftTimeDialogState extends State<ShiftTimeDialog> {
           decoration: InputDecoration(
             isDense: true,
             semanticCounterText: label,
-            fillColor: const Color(0x460f0b20),
+            fillColor: context.club.dark ? const Color(0x460f0b20) : context.club.surface,
             contentPadding: const EdgeInsets.symmetric(
               vertical: 15,
               horizontal: 4,
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(18),
-              borderSide: const BorderSide(color: Color(0x25ffffff)),
+              borderSide: BorderSide(color: context.club.line),
             ),
           ),
         ),
@@ -83,10 +83,10 @@ class _ShiftTimeDialogState extends State<ShiftTimeDialog> {
             decoration: BoxDecoration(
               borderRadius: radius,
               border: Border.all(color: const Color(0x44ffffff)),
-              gradient: const LinearGradient(
+              gradient: LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
-                colors: [Color(0xf24b425f), Color(0xf52e293d)],
+                colors: context.club.dark ? const [Color(0xf24b425f), Color(0xf52e293d)] : const [Color(0xfffcf8ff),Color(0xffeee4fa)],
               ),
             ),
             child: SingleChildScrollView(
@@ -94,12 +94,12 @@ class _ShiftTimeDialogState extends State<ShiftTimeDialog> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Row(
+                  Row(
                     children: [
                       Icon(
                         Icons.schedule_rounded,
                         size: 22,
-                        color: AppColors.accentSoft,
+                        color: context.club.accentSoft,
                       ),
                       SizedBox(width: 10),
                       Expanded(
@@ -109,7 +109,7 @@ class _ShiftTimeDialogState extends State<ShiftTimeDialog> {
                             fontSize: 21,
                             fontWeight: FontWeight.w600,
                             letterSpacing: -.5,
-                            color: AppColors.text,
+                            color: context.club.text,
                           ),
                         ),
                       ),
@@ -120,7 +120,7 @@ class _ShiftTimeDialogState extends State<ShiftTimeDialog> {
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
                       Expanded(child: field('Начало', start)),
-                      const Padding(
+                      Padding(
                         padding: EdgeInsets.symmetric(
                           vertical: 19,
                           horizontal: 8,
@@ -128,7 +128,7 @@ class _ShiftTimeDialogState extends State<ShiftTimeDialog> {
                         child: Icon(
                           Icons.arrow_forward_rounded,
                           size: 18,
-                          color: AppColors.accentSoft,
+                          color: context.club.accentSoft,
                         ),
                       ),
                       Expanded(child: field('Конец', end)),
@@ -143,7 +143,7 @@ class _ShiftTimeDialogState extends State<ShiftTimeDialog> {
                           style: OutlinedButton.styleFrom(
                             backgroundColor: const Color(0x0dffffff),
                             side: const BorderSide(color: Color(0x38ffffff)),
-                            foregroundColor: AppColors.text,
+                            foregroundColor: context.club.text,
                             minimumSize: const Size(0, 48),
                             padding: const EdgeInsets.symmetric(horizontal: 6),
                           ),

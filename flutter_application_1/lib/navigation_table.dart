@@ -1,3 +1,5 @@
+import 'theme/liquid.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 import 'dart:math' show min, pi, sin;
 import 'package:flutter/material.dart';
 import 'package:flutter_application_1/screens/achievements/achievements_screen.dart';
@@ -17,28 +19,28 @@ class MainNavigationScreen extends StatefulWidget {
 class _MainNavigationScreenState extends State<MainNavigationScreen> {
   int _currentIndex = 0;
 
-  final List<Widget> _screens = [
-    const HomeScreen(),
+  late final List<Widget> _screens = [
+    HomeScreen(onCalendar: () => select(1)),
     const CalendarTab(),
     const LearningScreen(),
     const AchievementsScreen(),
     const TeamScreen(),
   ];
 
+  void select(int index) {
+    if (index != _currentIndex) setState(() => _currentIndex = index);
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: _screens[_currentIndex],
+      extendBody: _currentIndex == 0,
+      body: Rise(key: ValueKey(_currentIndex), child: _screens[_currentIndex]),
       bottomNavigationBar: SafeArea(
         top: false,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(10, 4, 10, 10),
-          child: RollingNavigationBar(
-            index: _currentIndex,
-            onSelected: (index) {
-              if (index != _currentIndex) setState(() => _currentIndex = index);
-            },
-          ),
+          child: RollingNavigationBar(index: _currentIndex, onSelected: select),
         ),
       ),
     );
@@ -55,20 +57,20 @@ class RollingNavigationBar extends StatelessWidget {
   final ValueChanged<int> onSelected;
 
   static const tabs = [
-    ('Главная', Icons.home_outlined, Icons.home_rounded),
-    ('Смены', Icons.calendar_month_outlined, Icons.calendar_month_rounded),
-    ('Обучение', Icons.school_outlined, Icons.school_rounded),
-    ('Успехи', Icons.emoji_events_outlined, Icons.emoji_events_rounded),
-    ('Команда', Icons.people_outline, Icons.people_rounded),
+    ('Главная', LucideIcons.house),
+    ('Смены', LucideIcons.calendar_days),
+    ('Обучение', LucideIcons.graduation_cap),
+    ('Успехи', LucideIcons.trophy),
+    ('Команда', LucideIcons.users_round),
   ];
 
   @override
   Widget build(BuildContext context) {
     final reduced = MediaQuery.disableAnimationsOf(context);
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(26),
-      child: ColoredBox(
-        color: AppColors.surface,
+    return FloatingGlass(
+      radius: 34,
+      child: Material(
+        type: MaterialType.transparency,
         child: LayoutBuilder(
           builder: (context, bounds) {
             final slot = bounds.maxWidth / tabs.length;
@@ -81,65 +83,55 @@ class RollingNavigationBar extends StatelessWidget {
               builder: (context, position, _) {
                 // Stretch between stops and settle at the center of the selected icon.
                 final stretch = sin(pi * position).abs();
-                final width = min(64.0, slot - 6) + stretch * 16;
+                final width = min(55.0, slot - 10) + stretch * 16;
                 return Stack(
                   children: [
                     PositionedDirectional(
                       start: (position + .5) * slot - width / 2,
-                      top: 10 + stretch * 1.5,
+                      top: 8 + stretch * 1.5,
                       width: width,
                       height: 32 - stretch * 3,
-                      child: const DecoratedBox(
+                      child: const LiquidPill(
                         key: ValueKey('rolling-indicator'),
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.all(Radius.circular(32)),
-                          gradient: LinearGradient(
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                            colors: [
-                              Color(0xffffb570),
-                              AppColors.accent,
-                              Color(0xffff9657),
-                            ],
-                          ),
-                        ),
+                        interactive: false,
+                        child: SizedBox.expand(),
                       ),
                     ),
                     NavigationBar(
-                      height: 72,
+                      height: 68,
                       elevation: 0,
                       backgroundColor: Colors.transparent,
                       surfaceTintColor: Colors.transparent,
                       indicatorColor: Colors.transparent,
                       animationDuration: reduced
                           ? Duration.zero
-                          : const Duration(milliseconds: 180),
+                          : motion(context, 180),
                       selectedIndex: index,
                       onDestinationSelected: onSelected,
                       labelTextStyle: WidgetStateProperty.resolveWith(
                         (states) => TextStyle(
-                          fontSize: 11,
+                          fontSize: 10.5,
                           fontWeight: FontWeight.w700,
                           color: states.contains(WidgetState.selected)
-                              ? AppColors.accent
-                              : AppColors.textMuted,
+                              ? context.club.accent
+                              : context.club.textMuted,
                         ),
                       ),
                       destinations: List.generate(tabs.length, (i) {
-                        final (label, outline, filled) = tabs[i];
+                        final (label, icon) = tabs[i];
                         final amount = (1 - (position - i).abs() * 1.7).clamp(
                           0.0,
                           1.0,
                         );
                         final color = Color.lerp(
-                          AppColors.textMuted,
+                          context.club.textMuted,
                           AppColors.background,
                           amount,
                         );
                         return NavigationDestination(
                           label: label,
-                          icon: Icon(outline, color: color),
-                          selectedIcon: Icon(filled, color: color),
+                          icon: Icon(icon, size: 20, color: color),
+                          selectedIcon: Icon(icon, size: 21, color: color),
                         );
                       }),
                     ),

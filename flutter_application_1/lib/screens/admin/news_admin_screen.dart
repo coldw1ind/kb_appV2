@@ -141,18 +141,15 @@ class _NewsAdminScreenState extends State<NewsAdminScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
-    const fieldTextStyle = TextStyle(
-      color: Color(0xFFD6D3E3),
+    final fieldTextStyle = TextStyle(color: context.club.text,
       fontSize: 15,
       fontWeight: FontWeight.w500,
     );
-    const labelStyle = TextStyle(
-      color: Color(0xFF9C98B3),
+    final labelStyle = TextStyle(color: context.club.textMuted,
       fontSize: 13,
       fontWeight: FontWeight.w500,
     );
-    const hintStyle = TextStyle(
-      color: Color(0xFF8A86A0),
+    final hintStyle = TextStyle(color: context.club.textHint,
       fontSize: 14,
     );
 
@@ -163,19 +160,19 @@ class _NewsAdminScreenState extends State<NewsAdminScreen> {
           hintStyle: hintStyle,
           isDense: true,
           filled: true,
-          fillColor: AppColors.background,
+          fillColor: context.club.background,
           contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(14),
-            borderSide: const BorderSide(color: AppColors.line),
+            borderSide: BorderSide(color: context.club.line),
           ),
           enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(14),
-            borderSide: const BorderSide(color: AppColors.line),
+            borderSide: BorderSide(color: context.club.line),
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(14),
-            borderSide: const BorderSide(color: AppColors.accent, width: 1.5),
+            borderSide: BorderSide(color: context.club.accent, width: 1.5),
           ),
         );
 
@@ -225,9 +222,9 @@ class _NewsAdminScreenState extends State<NewsAdminScreen> {
                     width: double.infinity,
                     height: _imageUrl.isEmpty ? 110 : 180,
                     decoration: BoxDecoration(
-                      color: AppColors.background,
+                      color: context.club.background,
                       borderRadius: BorderRadius.circular(18),
-                      border: Border.all(color: AppColors.line, width: 1.2),
+                      border: Border.all(color: context.club.line, width: 1.2),
                     ),
                     clipBehavior: Clip.antiAlias,
                     child: _imageUrl.isEmpty
@@ -238,20 +235,20 @@ class _NewsAdminScreenState extends State<NewsAdminScreen> {
                                 width: 44,
                                 height: 44,
                                 decoration: BoxDecoration(
-                                  color: AppColors.accent.withValues(alpha: 0.12),
+                                  color: context.club.accent.withValues(alpha: 0.12),
                                   borderRadius: BorderRadius.circular(14),
                                 ),
-                                child: const Icon(
+                                child: Icon(
                                   Icons.add_photo_alternate_outlined,
-                                  color: AppColors.accent,
+                                  color: context.club.accent,
                                   size: 22,
                                 ),
                               ),
                               const SizedBox(height: 8),
-                              const Text(
+                              Text(
                                 'Добавить картинку',
                                 style: TextStyle(
-                                  color: AppColors.textMuted,
+                                  color: context.club.textMuted,
                                   fontSize: 13,
                                   fontWeight: FontWeight.w500,
                                 ),
@@ -266,10 +263,10 @@ class _NewsAdminScreenState extends State<NewsAdminScreen> {
                                     ? _imageUrl
                                     : '${ApiConfig.baseUrl}$_imageUrl',
                                 fit: BoxFit.cover,
-                                errorBuilder: (_, _, _) => const Center(
+                                errorBuilder: (_, _, _) => Center(
                                   child: Icon(
                                     Icons.broken_image_outlined,
-                                    color: AppColors.textHint,
+                                    color: context.club.textHint,
                                     size: 36,
                                   ),
                                 ),
@@ -376,8 +373,8 @@ class _NewsAdminScreenState extends State<NewsAdminScreen> {
                     child: ElevatedButton.icon(
                       onPressed: _publish,
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.accent,
-                        foregroundColor: AppColors.background,
+                        backgroundColor: context.club.accent,
+                        foregroundColor: context.club.background,
                         elevation: 0,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(24),
@@ -402,7 +399,7 @@ class _NewsAdminScreenState extends State<NewsAdminScreen> {
                       child: Text(
                         'Постов пока нет',
                         style: TextStyle(
-                          color: AppColors.textMuted,
+                          color: context.club.textMuted,
                           fontSize: 14,
                         ),
                       ),
@@ -452,9 +449,9 @@ class _NewsPostCard extends StatelessWidget {
 
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: context.club.surface,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.line),
+        border: Border.all(color: context.club.line),
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(
@@ -470,9 +467,9 @@ class _NewsPostCard extends StatelessWidget {
                 fit: BoxFit.cover,
                 errorBuilder: (_, _, _) => Container(
                   height: 160,
-                  color: AppColors.background,
-                  child: const Center(
-                    child: Icon(Icons.broken_image_outlined, color: AppColors.textHint),
+                  color: context.club.background,
+                  child: Center(
+                    child: Icon(Icons.broken_image_outlined, color: context.club.textHint),
                   ),
                 ),
               ),
@@ -488,10 +485,10 @@ class _NewsPostCard extends StatelessWidget {
                     children: [
                       Text(
                         title,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontWeight: FontWeight.w700,
                           fontSize: 16,
-                          color: AppColors.text,
+                          color: context.club.text,
                         ),
                       ),
                       const SizedBox(height: 6),
@@ -499,8 +496,8 @@ class _NewsPostCard extends StatelessWidget {
                         body,
                         maxLines: 4,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: AppColors.text,
+                        style: TextStyle(
+                          color: context.club.text,
                           fontSize: 14,
                           height: 1.35,
                         ),
@@ -512,22 +509,22 @@ class _NewsPostCard extends StatelessWidget {
                             if (author.isNotEmpty)
                               Text(
                                 author,
-                                style: const TextStyle(
-                                  color: AppColors.textMuted,
+                                style: TextStyle(
+                                  color: context.club.textMuted,
                                   fontSize: 12,
                                   fontWeight: FontWeight.w600,
                                 ),
                               ),
                             if (author.isNotEmpty && createdAt.isNotEmpty)
-                              const Padding(
+                              Padding(
                                 padding: EdgeInsets.symmetric(horizontal: 6),
-                                child: Text('·', style: TextStyle(color: AppColors.textHint)),
+                                child: Text('·', style: TextStyle(color: context.club.textHint)),
                               ),
                             if (createdAt.isNotEmpty)
                               Text(
                                 createdAt,
-                                style: const TextStyle(
-                                  color: AppColors.textMuted,
+                                style: TextStyle(
+                                  color: context.club.textMuted,
                                   fontSize: 12,
                                 ),
                               ),
@@ -539,16 +536,16 @@ class _NewsPostCard extends StatelessWidget {
                 ),
                 const SizedBox(width: 6),
                 Material(
-                  color: AppColors.error.withValues(alpha: 0.12),
+                  color: context.club.error.withValues(alpha: 0.12),
                   shape: const CircleBorder(),
                   child: InkWell(
                     customBorder: const CircleBorder(),
                     onTap: onDelete,
-                    child: const Padding(
+                    child: Padding(
                       padding: EdgeInsets.all(9),
                       child: Icon(
                         Icons.delete_outline_rounded,
-                        color: AppColors.error,
+                        color: context.club.error,
                         size: 19,
                       ),
                     ),

@@ -43,3 +43,26 @@ class AppShadows {
     ),
   ];
 }
+
+extension ClubTheme on BuildContext {
+  ClubPalette get club => ClubPalette(Theme.of(this));
+}
+
+class ClubPalette {
+  const ClubPalette(this.theme);
+  final ThemeData theme;
+  bool get dark => theme.brightness == Brightness.dark;
+  Color get background => theme.scaffoldBackgroundColor;
+  Color get surface => theme.colorScheme.surface;
+  Color get surfaceElevated => theme.colorScheme.surfaceContainerHighest;
+  Color get text => theme.colorScheme.onSurface;
+  Color get textMuted => theme.colorScheme.onSurfaceVariant;
+  Color get textHint => dark ? AppColors.textHint : const Color(0xff71657e);
+  Color get line => theme.colorScheme.outlineVariant;
+  Color get accent => theme.colorScheme.primary;
+  Color get accentSoft => theme.colorScheme.secondary;
+  Color get success => dark ? AppColors.success : const Color(0xff12684e);
+  Color get warning => dark ? AppColors.warning : const Color(0xff96540a);
+  Color get error => theme.colorScheme.error;
+  Color get progressBg => dark ? AppColors.progressBg : const Color(0xffe6daee);
+}

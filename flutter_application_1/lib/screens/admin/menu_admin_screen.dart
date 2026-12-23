@@ -71,18 +71,15 @@ class _MenuAdminScreenState extends State<MenuAdminScreen> {
       barrierColor: Colors.black.withValues(alpha: 0.55),
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setLocal) {
-          const fieldTextStyle = TextStyle(
-            color: Color(0xFFD6D3E3),
+          final fieldTextStyle = TextStyle(color: context.club.text,
             fontSize: 15,
             fontWeight: FontWeight.w500,
           );
-          const labelStyle = TextStyle(
-            color: Color(0xFF9C98B3),
+          final labelStyle = TextStyle(color: context.club.textMuted,
             fontSize: 13,
             fontWeight: FontWeight.w500,
           );
-          const hintStyle = TextStyle(
-            color: Color(0xFF8A86A0),
+          final hintStyle = TextStyle(color: context.club.textHint,
             fontSize: 14,
           );
 
@@ -93,19 +90,19 @@ class _MenuAdminScreenState extends State<MenuAdminScreen> {
                 hintStyle: hintStyle,
                 isDense: true,
                 filled: true,
-                fillColor: AppColors.background,
+                fillColor: context.club.background,
                 contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(14),
-                  borderSide: BorderSide(color: AppColors.line),
+                  borderSide: BorderSide(color: context.club.line),
                 ),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(14),
-                  borderSide: BorderSide(color: AppColors.line),
+                  borderSide: BorderSide(color: context.club.line),
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(14),
-                  borderSide: BorderSide(color: AppColors.accent, width: 1.5),
+                  borderSide: BorderSide(color: context.club.accent, width: 1.5),
                 ),
               );
 
@@ -134,9 +131,9 @@ class _MenuAdminScreenState extends State<MenuAdminScreen> {
             child: Container(
               constraints: const BoxConstraints(maxWidth: 560),
               decoration: BoxDecoration(
-                color: AppColors.surface,
+                color: context.club.surface,
                 borderRadius: BorderRadius.circular(28),
-                border: Border.all(color: AppColors.line),
+                border: Border.all(color: context.club.line),
                 boxShadow: [
                   BoxShadow(
                     color: Colors.black.withValues(alpha: 0.35),
@@ -158,12 +155,12 @@ class _MenuAdminScreenState extends State<MenuAdminScreen> {
                           width: 36,
                           height: 36,
                           decoration: BoxDecoration(
-                            color: AppColors.accent.withValues(alpha: 0.12),
+                            color: context.club.accent.withValues(alpha: 0.12),
                             borderRadius: BorderRadius.circular(12),
                           ),
                           child: Icon(
                             existing == null ? Icons.add_rounded : Icons.edit_outlined,
-                            color: AppColors.accent,
+                            color: context.club.accent,
                             size: 20,
                           ),
                         ),
@@ -171,16 +168,16 @@ class _MenuAdminScreenState extends State<MenuAdminScreen> {
                         Expanded(
                           child: Text(
                             existing == null ? 'Новая позиция' : 'Редактировать',
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 18,
                               fontWeight: FontWeight.w700,
-                              color: AppColors.text,
+                              color: context.club.text,
                             ),
                           ),
                         ),
                         IconButton(
                           onPressed: () => Navigator.pop(ctx, false),
-                          icon: const Icon(Icons.close_rounded, color: AppColors.textMuted),
+                          icon: Icon(Icons.close_rounded, color: context.club.textMuted),
                           tooltip: 'Закрыть',
                         ),
                         const SizedBox(width: 4),
@@ -192,8 +189,8 @@ class _MenuAdminScreenState extends State<MenuAdminScreen> {
                             style: ElevatedButton.styleFrom(
                               padding: EdgeInsets.zero,
                               shape: const CircleBorder(),
-                              backgroundColor: AppColors.accent,
-                              foregroundColor: AppColors.background,
+                              backgroundColor: context.club.accent,
+                              foregroundColor: context.club.background,
                               elevation: 0,
                             ),
                             child: const Icon(Icons.check_rounded, size: 22),
@@ -208,12 +205,12 @@ class _MenuAdminScreenState extends State<MenuAdminScreen> {
                         Expanded(
                           child: DropdownButtonFormField<String>(
                             initialValue: kind,
-                            dropdownColor: AppColors.surface,
+                            dropdownColor: context.club.surface,
                             borderRadius: BorderRadius.circular(16),
                             menuMaxHeight: 240,
-                            icon: const Icon(
+                            icon: Icon(
                               Icons.expand_more_rounded,
-                              color: AppColors.textMuted,
+                              color: context.club.textMuted,
                             ),
                             style: fieldTextStyle,
                             decoration: deco('Тип'),
@@ -285,9 +282,9 @@ class _MenuAdminScreenState extends State<MenuAdminScreen> {
                         width: double.infinity,
                         height: imageUrl.isEmpty ? 120 : 180,
                         decoration: BoxDecoration(
-                          color: AppColors.background,
+                          color: context.club.background,
                           borderRadius: BorderRadius.circular(18),
-                          border: Border.all(color: AppColors.line, width: 1.2),
+                          border: Border.all(color: context.club.line, width: 1.2),
                         ),
                         clipBehavior: Clip.antiAlias,
                         child: imageUrl.isEmpty
@@ -298,20 +295,20 @@ class _MenuAdminScreenState extends State<MenuAdminScreen> {
                                     width: 48,
                                     height: 48,
                                     decoration: BoxDecoration(
-                                      color: AppColors.accent.withValues(alpha: 0.12),
+                                      color: context.club.accent.withValues(alpha: 0.12),
                                       borderRadius: BorderRadius.circular(14),
                                     ),
-                                    child: const Icon(
+                                    child: Icon(
                                       Icons.add_photo_alternate_outlined,
-                                      color: AppColors.accent,
+                                      color: context.club.accent,
                                       size: 24,
                                     ),
                                   ),
                                   const SizedBox(height: 10),
-                                  const Text(
+                                  Text(
                                     'Добавить фото',
                                     style: TextStyle(
-                                      color: AppColors.textMuted,
+                                      color: context.club.textMuted,
                                       fontSize: 14,
                                       fontWeight: FontWeight.w500,
                                     ),
@@ -326,10 +323,10 @@ class _MenuAdminScreenState extends State<MenuAdminScreen> {
                                         ? imageUrl
                                         : '${ApiConfig.baseUrl}$imageUrl',
                                     fit: BoxFit.cover,
-                                    errorBuilder: (_, _, _) => const Center(
+                                    errorBuilder: (_, _, _) => Center(
                                       child: Icon(
                                         Icons.broken_image_outlined,
-                                        color: AppColors.textHint,
+                                        color: context.club.textHint,
                                         size: 36,
                                       ),
                                     ),
@@ -570,7 +567,7 @@ class _MenuTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: AppColors.surface,
+      color: context.club.surface,
       borderRadius: BorderRadius.circular(20),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -586,9 +583,9 @@ class _MenuTile extends StatelessWidget {
                       ? Image.network(
                           imageUrl,
                           fit: BoxFit.cover,
-                          errorBuilder: (_, _, _) => _placeholder(),
+                          errorBuilder: (_, _, _) => _placeholder(context),
                         )
-                      : _placeholder(),
+                      : _placeholder(context),
                   Positioned(
                     top: 0,
                     right: 0,
@@ -605,7 +602,7 @@ class _MenuTile extends StatelessWidget {
                           _TileAction(
                             icon: Icons.delete_outline,
                             tooltip: 'Удалить',
-                            color: AppColors.error,
+                            color: context.club.error,
                             onTap: onDelete,
                           ),
                         ],
@@ -624,10 +621,10 @@ class _MenuTile extends StatelessWidget {
                     title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontWeight: FontWeight.w700,
                       fontSize: 15,
-                      color: AppColors.text,
+                      color: context.club.text,
                     ),
                   ),
                   const SizedBox(height: 4),
@@ -635,8 +632,8 @@ class _MenuTile extends StatelessWidget {
                     subtitle,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: AppColors.textMuted,
+                    style: TextStyle(
+                      color: context.club.textMuted,
                       fontSize: 12,
                     ),
                   ),
@@ -644,8 +641,8 @@ class _MenuTile extends StatelessWidget {
                     const SizedBox(height: 6),
                     Text(
                       price,
-                      style: const TextStyle(
-                        color: AppColors.accent,
+                      style: TextStyle(
+                        color: context.club.accent,
                         fontWeight: FontWeight.w700,
                         fontSize: 15,
                       ),
@@ -660,13 +657,13 @@ class _MenuTile extends StatelessWidget {
     );
   }
 
-  Widget _placeholder() {
+  Widget _placeholder(BuildContext context) {
     return Container(
-      color: AppColors.background,
+      color: context.club.background,
       alignment: Alignment.center,
       child: Icon(
         isDrink ? Icons.local_bar_outlined : Icons.restaurant_outlined,
-        color: AppColors.accent.withValues(alpha: 0.6),
+        color: context.club.accent.withValues(alpha: 0.6),
         size: 38,
       ),
     );

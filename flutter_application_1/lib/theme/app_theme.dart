@@ -33,30 +33,24 @@ class AppTheme {
               : const Color(0xfff1e7fa),
           error: dark ? AppColors.error : const Color(0xffb62049),
         );
-    final base = ThemeData(useMaterial3: true, colorScheme: scheme);
-    final pill =
-        ElevatedButton.styleFrom(
-          backgroundColor: Colors.transparent,
-          foregroundColor: AppColors.background,
-          minimumSize: const Size(64, 48),
-          elevation: 0,
-          textStyle: const TextStyle(
-            fontFamily: 'Roboto',
-            fontSize: 15,
-            fontWeight: FontWeight.w600,
-          ),
-          shape: const StadiumBorder(),
-        ).copyWith(
-          backgroundBuilder: liquidSurface,
-          overlayColor: const WidgetStatePropertyAll(Colors.transparent),
-        );
+    final base = ThemeData(
+      useMaterial3: true,
+      colorScheme: scheme,
+      fontFamily: "Manrope",
+    );
+    final pill = gelButton(height: 48, family: 'Manrope');
     OutlineInputBorder edge(Color c) => OutlineInputBorder(
       borderRadius: BorderRadius.circular(20),
-      borderSide: BorderSide(color: c, width: 1.4),
+      borderSide: BorderSide(color: c, width: 1),
     );
     return base.copyWith(
+      pageTransitionsTheme: clubTransitions,
       scaffoldBackgroundColor: bg,
-      dividerColor: line,
+      dividerColor: line.withValues(alpha: .55),
+      dividerTheme: DividerThemeData(
+        color: line.withValues(alpha: .55),
+        thickness: 1,
+      ),
       textTheme: base.textTheme
           .apply(bodyColor: ink, displayColor: ink)
           .copyWith(
@@ -93,7 +87,7 @@ class AppTheme {
         style: TextButton.styleFrom(
           foregroundColor: scheme.secondary,
           textStyle: const TextStyle(
-            fontFamily: 'Roboto',
+            fontFamily: 'Manrope',
             fontSize: 14,
             fontWeight: FontWeight.w700,
           ),
@@ -102,12 +96,14 @@ class AppTheme {
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           foregroundColor: ink,
-          side: BorderSide(color: scheme.secondary),
+          minimumSize: const Size(48, 44),
+          backgroundColor: scheme.secondary.withValues(alpha: .08),
+          side: BorderSide(color: scheme.secondary.withValues(alpha: .24)),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: panel,
+        fillColor: panel.withValues(alpha: .72),
         prefixIconColor: scheme.secondary,
         enabledBorder: edge(line),
         border: edge(line),
